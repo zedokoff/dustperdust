@@ -1,7 +1,0 @@
-{
-  "name": "dust-circuit-headless-tests",
-  "private": true,
-  "description": "Headless-проверки боевой системы (jsdom + node-canvas). Не входит в сборку игры.",
-  "scripts": {"test": "node tests.cjs"},
-  "devDependencies": {"canvas": "^3.0.0", "jsdom": "^26.0.0"}
-}
