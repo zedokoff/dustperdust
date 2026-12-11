@@ -1,3 +1,4 @@
+import {LEVELS,Ctx} from './levels/index.js';
 'use strict';
 /* =====================================================================
    DUST CIRCUIT — браузерный шутер в духе классических 2.5D-стрелялок.
@@ -143,6 +144,102 @@ FL[7]=mkTex((x,y)=>{const n=n2(x,y,2,47)*.4;let r=56+n*26,g=48+n*22,b=48+n*22;
 FL[8]=mkTex((x,y)=>{const n=n2(x,y,2,48)*.5;let r=44+n*22,g=48+n*22,b=58+n*22;const sx=x&31,sy=y&31;
   if(sx===0||sy===0){r*=.5;g*=.5;b*=.5}
   if(y>=26&&y<=37&&x>=6&&x<=57){if(y===26||y===37||x===6||x===57){r=60;g=140;b=140}else{r=210;g=255;b=248}}return[r,g,b];});
+// ---- НОВЫЕ СТЕНЫ (15–21) и их «потрескавшиеся» версии (30+n) ----
+// 15 секретный выход: фиолетовый портал
+WT[15]=mkTex((x,y)=>{
+  const n=n2(x,y,2,50)*.5;let r=30+n*20,g=14+n*12,b=56+n*28;
+  if(x<3||x>60||y<3||y>60){r=150;g=70;b=230}
+  const dx=x-32,dy=y-30,d=Math.sqrt(dx*dx+dy*dy);
+  if(d<24){const a=Math.atan2(dy,dx)+d*.22,s=.5+.5*Math.sin(a*3);r=40+s*150;g=10+s*40;b=90+s*160;if(d<5){r=255;g=240;b=255}}
+  if(d>=22&&d<25){r=230;g=140;b=255}
+  if(y>=52&&y<=58){const k=((x+y)>>2)&1;if(k){r=200;g=90;b=255}else{r=24;g=12;b=40}}
+  return[r,g,b];});
+// 16 магма-базальт: тёмная порода с жилами лавы
+WT[16]=mkTex((x,y)=>{
+  const n=n2(x,y,8,51)*.5+n2(x,y,4,52)*.3+n2(x,y,1,53)*.2;
+  let r=48+n*50,g=34+n*34,b=32+n*28;
+  const v=Math.abs(n2(x,y,16,54)-.5),v2=Math.abs(n2(x,y,8,55)-.5);
+  if(v<.035||v2<.025){r=255;g=120+n*90;b=24}
+  else if(v<.07||v2<.05){r+=80;g+=26}
+  if((y&31)<2){r*=.6;g*=.6;b*=.6}
+  return[r,g,b];});
+// 17 кристалл: фиолетовые грани
+WT[17]=mkTex((x,y)=>{
+  const n=n2(x,y,4,56)*.5+n2(x,y,2,57)*.5;
+  const u=((x+y)%32+32)%32,v=((x-y)%32+32)%32,fct=Math.min(u,31-u,v,31-v);
+  let r=60+n*60,g=30+n*30,b=130+n*90;
+  const side=(((x+y)>>5)+((x-y+64)>>5))&1;if(side){r*=.72;g*=.72;b*=.88}
+  if(fct<2){r=190;g=150;b=255}else if(fct<4){r+=30;g+=20;b+=40}
+  if(n2(x,y,1,58)>.84){r=230;g=220;b=255}
+  return[r,g,b];});
+// 18 тёмная сталь с красными индикаторами (цитадель)
+WT[18]=mkTex((x,y)=>{
+  const n=n2(x,y,2,59)*.4+n2(x,y,1,60)*.3,v=40+n*40;let r=v*.95,g=v*.98,b=v*1.2;
+  const px=x&31,py=y&31;
+  if(px<2||py<2){r*=.4;g*=.4;b*=.45}else if(px===2||py===2){r*=1.5;g*=1.5;b*=1.7}
+  if(px>=4&&px<=27){if(py>=13&&py<=15){r=255;g=40+n*30;b=36}else if(py===12||py===16){r*=.5;g*=.5;b*=.5}}
+  if((px===4||px===27)&&(py===4||py===27)){r=150;g=150;b=170}
+  return[r,g,b];});
+// 19 старый кирпич руин
+WT[19]=mkTex((x,y)=>{
+  const row=y>>3,off=(row&1)?8:0,xx=(x+off)&63,bx=xx&15,by=y&7,id=(xx>>4)+row*4;
+  const k=.78+hash(id,3,61)*.4,n=n2(x,y,2,62)*.5+n2(x,y,1,63)*.5;
+  let r=(176+(n-.5)*50)*k,g=(130+(n-.5)*40)*k,b=(96+(n-.5)*34)*k;
+  if(bx===0||by===0){r=70+n*14;g=54+n*10;b=40+n*8}else if(bx===1||by===1){r*=1.12;g*=1.1;b*=1.08}
+  if(n2(x,y,8,64)>.7){r*=.65;g*=.68;b*=.7}
+  return[r,g,b];});
+// 20 реакторная панель со светящимся ядром
+WT[20]=mkTex((x,y)=>{
+  const n=n2(x,y,2,65)*.5+n2(x,y,1,66)*.3;let r=30+n*30,g=70+n*40,b=48+n*26;
+  const px=x&31,py=y&31;
+  if(px<2||py<2){r*=.35;g*=.35;b*=.35}else if(px===2||py===2){r+=40;g+=70;b+=40}
+  const dx=px-15.5,dy=py-15.5,d=Math.sqrt(dx*dx+dy*dy);
+  if(d<11&&d>9){r=70;g=255;b=140}
+  if(d<5){const a=Math.atan2(dy,dx);if(Math.sin(a*3+.5)>.45||d<1.8){r=240;g=255;b=120}}
+  return[r,g,b];});
+// 21 золотое хранилище
+WT[21]=mkTex((x,y)=>{
+  const n=n2(x,y,2,67)*.4+n2(x,y,1,68)*.3;let r=210+(n-.5)*60,g=160+(n-.5)*50,b=40+(n-.5)*30;
+  const px=x&31,py=y&31;
+  if(px<2||py<2){r*=.45;g*=.4;b*=.3}else if(px===2||py===2){r=255;g=230;b=140}
+  if(px>=8&&px<=23&&py>=8&&py<=23){const e=Math.min(px-8,23-px,py-8,23-py);if(e<1){r*=.55;g*=.5;b*=.4}else{r*=.88+e*.012;g*=.88+e*.012;b*=.8}}
+  if((px===4||px===27)&&(py===4||py===27)){r=255;g=250;b=210}
+  return[r,g,b];});
+// трещины: общий рисунок поверх любой стены
+const CRK={};
+for(const bt of [1,2,3,4,5,6,16,17,18,19,20,21]){
+  CRK[bt]=30+bt;const src=WT[bt];
+  WT[30+bt]=mkTex((x,y)=>{
+    const c=src[y*64+x];let r=c&255,g=(c>>8)&255,b=(c>>16)&255;
+    const v=Math.abs(n2(x,y,8,72)-.5),u=Math.abs(n2(x,y,16,73)-.5);
+    if(v<.017||u<.012){r=12;g=8;b=7}
+    else if(v<.032||u<.024){r*=.5;g*=.5;b*=.5}
+    else if(v<.045||u<.034){r+=28;g+=24;b+=20}
+    if(n2(x,y,4,74)>.82&&v<.14){r*=.72;g*=.72;b*=.72}
+    return[r,g,b];});
+}
+// ---- НОВЫЕ ПОЛЫ ----
+FL[9]=mkTex((x,y)=>{const n=n2(x,y,8,80)*.5+n2(x,y,4,81)*.3+n2(x,y,2,82)*.2;const s=Math.sin((x/64+n*.6)*TAU*2)*.5+.5;
+  let r=30+n*50+s*30,g=170+n*60+s*50,b=30+n*30;if(n2(x,y,2,83)>.76){r=190;g=255;b=120}return[r,g,b];});            // кислота
+FL[10]=mkTex((x,y)=>{const n=n2(x,y,8,84)*.5+n2(x,y,4,85)*.3+n2(x,y,2,86)*.2,v=Math.abs(n2(x,y,16,87)-.5);
+  let r=170+n*70,g=40+n*50,b=8;if(v<.06){r=255;g=210;b=60}else if(n>.62){r=255;g=120+n*60;b=20}
+  if(n<.3){r=90+n*100;g=14;b=6}return[r,g,b];});                                                                      // лава
+FL[11]=mkTex((x,y)=>{const dx=x-31.5,dy=y-31.5,d=Math.sqrt(dx*dx+dy*dy);let r=22+n2(x,y,2,88)*6,g=14,b=38;
+  if(d<30&&d>27){r=170;g=90;b=255}else if(d<22&&d>20){r=90;g=200;b=255}else if(d<13){const a=Math.atan2(dy,dx),s=Math.sin(a*4+d*.3)*.5+.5;r=80+s*170;g=30+s*120;b=200+s*55}
+  if(d<4){r=255;g=255;b=255}return[r,g,b];});                                                                         // телепорт
+FL[12]=mkTex((x,y)=>{const n=n2(x,y,4,89)*.4,v=22+n*26;let r=v,g=v,b=v*1.2;const sx=x&31,sy=y&31;
+  if(sx<2||sy<2){r=110;g=14;b=20}else if(sx===2||sy===2){r*=.4;g*=.4;b*=.4}
+  if(sx>8&&sx<23&&sy>8&&sy<23&&((sx+sy)&7)===0){r=70;g=24;b=30}return[r,g,b];});                                       // чёрная плитка цитадели
+FL[13]=mkTex((x,y)=>{const n=n2(x,y,4,90)*.5+n2(x,y,2,91)*.4;let r=44+n*40,g=26+n*26,b=96+n*70;
+  if(((x+y)&31)<2){r+=50;g+=40;b+=80}if(hash(x,y,92)>.985){r=230;g=220;b=255}return[r,g,b];});                         // кристалл
+FL[14]=mkTex((x,y)=>{const n=n2(x,y,2,93)*.4;let r=216+(n-.5)*40,g=168+(n-.5)*36,b=52+(n-.5)*20;const sx=x&31,sy=y&31;
+  if(sx<2||sy<2){r=120;g=84;b=24}else if(((x>>5)+(y>>5))&1){r*=.88;g*=.86;b*=.8}
+  if(sx>=14&&sx<=17&&sy>=14&&sy<=17){r=255;g=240;b=170}return[r,g,b];});                                               // золото
+FL[15]=mkTex((x,y)=>{const sx=x&15,sy=y&15;let r,g,b;
+  if(sx<3||sy<3){const v=70+n2(x,y,2,94)*30;r=v*.8;g=v;b=v*.9;if(sx===0||sy===0){r*=.6;g*=.6;b*=.6}}
+  else{r=8;g=90+n2(x,y,4,95)*120;b=40;}return[r,g,b];});                                                              // решётка над реактором
+FL[16]=mkTex((x,y)=>{const row=y>>4,off=(row&1)?16:0,xx=(x+off)&63,bx=xx&31,by=y&15,id=(xx>>5)+row*2;const k=.85+hash(id,9,96)*.3,n=n2(x,y,2,97)*.4;
+  let r=(170+n*50)*k,g=(136+n*40)*k,b=(96+n*30)*k;if(bx<2||by<2){r=84;g=66;b=46}return[r,g,b];});                       // брусчатка
 // ---- небо ----
 const SKW=512,SKH=100,SKY=new Uint32Array(SKW*SKH);
 (function(){
@@ -902,6 +999,11 @@ const SFX={
   deathH(){noise(.8,.5,1800,60);tone('sine',90,24,.7,.6);tone('sawtooth',160,30,.6,.2);}
 };
 // вариация [громкость, высота] — небольшая, без скачков; реверберация (комната / простор); минимальный интервал; приоритет голоса
+Object.assign(SFX,{
+  tele(){tone('sine',180,1800,.4,.3);tone('triangle',360,2600,.35,.14,.04);noise(.3,.12,6000,1200,'bandpass',.02);},
+  crumble(){noise(.7,.6,1400,90);tone('sine',95,28,.6,.55);noise(.4,.3,3000,400,'highpass',.1);},
+  power(){tone('triangle',400,400,.08,.2);tone('triangle',600,600,.08,.2,.08);tone('triangle',900,900,.08,.2,.16);tone('sawtooth',1200,2400,.3,.14,.24);}
+});
 const SFXV={pistol:[.08,.045],shotgun:[.06,.03],rifle:[.07,.05],rocket:[.05,.03],hit:[.15,.08],casing:[.2,.1],shellDrop:[.2,.08],cellOut:[.06,.03],cellIn:[.06,.03],rackBack:[.06,.03],rackFwd:[.06,.03],pumpBack:[.06,.03],pumpFwd:[.06,.03],metal:[.12,.08],hitmark:[.06,.04],
   swingK:[.08,.07],swingH:[.06,.05],hitK:[.1,.06],hitH:[.06,.04],eshot:[.1,.05],eshotD:[.1,.06],slash:[.1,.06],stomp:[.12,.06],death:[.08,.08]};
 const RVT={pistol:.22,shotgun:.35,rifle:.1,rocket:.3,boom:.25,snipe:.3,hitH:.12,slam:.2,wallH:.15,eshot:.1,rocketE:.2,bossroar:.2};
@@ -979,148 +1081,6 @@ function musicTick(){
   }
 }
 
-/* ---------- уровни (строятся кодом из комнат и проходов) ----------
-   Символы: . пол | # % T A N C стены | S переключатель | X выход
-   D дверь | Y/B/K жёлтая/бирюзовая/красная дверь | L дверь, открываемая рычагом | Z секретная дверь
-   p старт | r бегун | g стрелок | f дрон | j тяжёлый | M босс
-   h аптечка | a броня | i пульс-заряды | s картечь | c ячейки | o ракеты | 2 3 4 оружие
-   y t x жёлтая/бирюзовая/красная карта | n бочка | l пилон                                   */
-function mkL(w,h,base){const m=[];for(let y=0;y<h;y++)m.push(new Array(w).fill(base));
-  return{w,h,base,m,fl:new Uint8Array(w*h),cl:new Uint8Array(w*h).fill(255),lt:new Float32Array(w*h).fill(.6),sec:{},switches:[],triggers:[],bossDoors:[]};}
-function room(L,x1,y1,x2,y2,wall,fl,cl,lt){
-  for(let y=y1-1;y<=y2+1;y++)for(let x=x1-1;x<=x2+1;x++){
-    if(x<0||y<0||x>=L.w||y>=L.h)continue;
-    const inside=x>=x1&&x<=x2&&y>=y1&&y<=y2,i=y*L.w+x;
-    if(inside){L.m[y][x]='.';L.fl[i]=fl;L.cl[i]=cl;L.lt[i]=lt;}
-    else if(L.m[y][x]===L.base)L.m[y][x]=wall;
-  }
-}
-function put(L,x,y,ch){L.m[y][x]=ch;}
-function ents(L,ch,list){for(const p of list)L.m[p[1]][p[0]]=ch;}
-function fillW(L,x1,y1,x2,y2,ch){for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++)L.m[y][x]=ch;}
-
-function buildL1(){
-  const L=mkL(40,26,'N');
-  room(L,2,17,9,23,'#',0,255,1);
-  room(L,10,20,15,21,'N',0,255,1);
-  room(L,16,14,27,23,'N',0,255,1);
-  room(L,20,9,22,13,'N',0,255,1);
-  room(L,13,3,30,8,'%',2,255,.95);
-  room(L,5,3,11,8,'#',3,6,.65);
-  room(L,11,22,14,23,'N',0,255,.9);
-  room(L,30,14,38,23,'C',5,255,.9);
-  room(L,4,13,6,15,'N',0,255,.85);
-  put(L,12,5,'D');put(L,28,18,'.');put(L,29,18,'B');put(L,39,18,'X');
-  put(L,5,16,'Z');L.sec['5,16']='N';put(L,29,17,'A');put(L,29,19,'A');
-  ents(L,'p',[[3,20]]);
-  ents(L,'i',[[4,18],[17,22],[14,4],[31,18]]);ents(L,'h',[[3,22],[17,15],[29,3],[31,15],[4,14]]);
-  ents(L,'n',[[8,18],[24,5],[24,6]]);ents(L,'l',[[6,22],[20,19],[23,19],[23,16],[19,5],[25,7],[33,19],[35,21]]);
-  ents(L,'2',[[12,22]]);ents(L,'s',[[13,23],[15,7],[31,22],[6,14]]);
-  ents(L,'r',[[19,17],[22,22],[26,4],[9,4],[34,15]]);
-  ents(L,'g',[[25,20],[21,11],[16,5],[28,7],[10,7],[34,22]]);
-  ents(L,'f',[[26,15],[22,6],[36,20]]);ents(L,'j',[[36,17]]);
-  ents(L,'t',[[6,4]]);ents(L,'a',[[6,7],[5,14]]);
-  Object.assign(L,{name:'КАНЬОН МЕТАЛЛОЛОМА',startA:0,fog:[158,104,70],fogK:.042,mus:0,
-    loadout:{w:[1,0,0,0,1,0],ammo:[50,0,0,0,0]},
-    extra:LEXTRA[0],
-    obj:()=>!P.keys.t?'ЦЕЛЬ: найди бирюзовую ключ-карту в руинах на севере':'ЦЕЛЬ: открой бирюзовую дверь и дойди до выхода на востоке'});
-  return L;
-}
-function buildL2(){
-  const L=mkL(44,28,'C');
-  room(L,3,1,7,2,'#',3,6,.6);
-  room(L,2,4,8,10,'#',3,6,.7);
-  room(L,2,12,8,17,'C',2,6,.8);
-  room(L,10,14,12,14,'C',2,6,.7);
-  room(L,13,11,26,18,'T',1,7,.75);
-  room(L,13,4,26,9,'C',3,8,.8);
-  room(L,10,5,11,6,'#',3,6,.5);
-  room(L,10,8,11,9,'#',3,6,.5);
-  room(L,28,11,38,18,'#',1,6,.65);
-  fillW(L,30,13,36,16,'C');
-  room(L,32,8,34,9,'#',3,6,.5);
-  room(L,32,20,34,21,'#',3,6,.5);
-  room(L,40,10,42,12,'#',3,6,.8);
-  room(L,3,19,12,25,'C',1,6,.7);
-  room(L,20,20,20,20,'C',2,6,.6);
-  room(L,16,21,24,25,'T',2,7,.7);
-  put(L,5,3,'Z');L.sec['5,3']='#';
-  put(L,5,11,'D');put(L,9,14,'D');put(L,5,18,'D');
-  put(L,9,5,'L');put(L,9,8,'L');
-  put(L,19,10,'Y');put(L,20,3,'S');
-  put(L,27,14,'L');put(L,33,10,'L');put(L,33,19,'L');
-  put(L,39,14,'S');put(L,39,11,'Z');L.sec['39,11']='#';
-  put(L,20,19,'L');put(L,20,26,'X');put(L,19,26,'A');put(L,21,26,'A');
-  ents(L,'p',[[4,15]]);
-  ents(L,'h',[[3,13],[3,20+0],[14,18],[25,5],[29,11],[29,18],[16,22],[24,22],[5,1],[6,2],[40,10],[42,12]]);
-  ents(L,'i',[[7,16],[20,17],[3,2],[8,22]]);
-  ents(L,'y',[[5,7]]);ents(L,'a',[[7,5],[26,9],[4,1],[41,11],[4,24]]);
-  ents(L,'l',[[3,5],[18,14],[22,14],[17,6],[23,8]]);ents(L,'n',[[14,12],[25,17],[7,21]]);
-  ents(L,'g',[[7,9],[10,9],[16,13],[23,16],[24,8],[31,11],[31,18],[32,8],[10,23],[17,23],[23,23]]);ents(L,'q',[[18,8],[34,21]]);ents(L,'u',[[29,15],[20,22]]);ents(L,'w',[[14,17]]);
-  ents(L,'r',[[10,5],[11,6],[11,8],[15,17],[35,12],[35,17],[34,9],[32,20],[8,25]]);
-  ents(L,'f',[[20,12],[20,5],[33,8]]);ents(L,'j',[[22,6],[33,21],[20,24]]);
-  ents(L,'3',[[15,5]]);ents(L,'c',[[14,8],[37,11],[41,12],[12,22],[16,25]]);
-  ents(L,'s',[[25,12],[13,9],[37,18],[7,1],[11,20],[11,24],[24,25]]);
-  L.switches=[{x:20,y:3,doors:[[27,14]],msg:'Шлюз восточного крыла разблокирован'},{x:39,y:14,doors:[[20,19]],msg:'Выходной шлюз разблокирован'}];
-  L.triggers=[{x:5,y:7,r:1.9,doors:[[9,5],[9,8]],msg:'ЗАСАДА! Шлюзы открылись!'},{x:37,y:14,r:2.5,doors:[[33,10],[33,19]],msg:'ЛОВУШКА! Люки открываются!'}];
-  Object.assign(L,{name:'ПЕРЕРАБАТЫВАЮЩИЙ ЗАВОД',startA:0,fog:[10,8,12],fogK:.09,mus:1,
-    loadout:{w:[1,1,0,0,1,0,1,1,0,0,0,0,0,0],ammo:[60,16,0,0,0]},
-    extra:LEXTRA[1],
-    obj:()=>{
-      if(!P.keys.y)return 'ЦЕЛЬ: найди жёлтую карту в западном отсеке над стартом';
-      if(!L.switches[0].on)return 'ЦЕЛЬ: включи рычаг в северном зале (жёлтая дверь)';
-      if(!L.switches[1].on)return 'ЦЕЛЬ: пройди восточное крыло и включи второй рычаг';
-      return 'ЦЕЛЬ: выходной шлюз открыт — иди на юг к терминалу выхода';}});
-  return L;
-}
-function buildL3(){
-  const L=mkL(44,41,'C');
-  room(L,8,5,34,19,'T',4,8,.85);
-  room(L,21,2,21,3,'C',2,6,.7);
-  room(L,18,21,24,23,'C',2,6,.9);
-  room(L,12,25,30,30,'T',1,7,.7);
-  room(L,32,25,36,29,'#',3,6,.6);
-  room(L,14,32,26,38,'C',1,7,.6);
-  room(L,28,33,31,37,'#',3,6,.6);
-  room(L,11,35,13,35,'C',2,6,.6);
-  room(L,2,33,9,37,'#',2,6,.8);
-  room(L,7,28,10,30,'#',3,6,.8);
-  put(L,21,1,'X');put(L,21,4,'L');put(L,21,20,'D');put(L,21,24,'K');
-  put(L,20,31,'Y');put(L,11,27,'S');put(L,31,27,'L');
-  put(L,27,35,'D');put(L,10,35,'D');put(L,11,29,'Z');L.sec['11,29']='T';
-  put(L,20,1,'A');put(L,22,1,'A');
-  ents(L,'p',[[4,35]]);
-  ents(L,'4',[[6,34]]);ents(L,'o',[[6,36],[7,36],[29,30],[36,29],[19,23],[23,23],[9,12],[33,12],[9,30]]);
-  ents(L,'h',[[3,34],[14,38],[31,33],[12,25],[36,25],[18,21],[24,21],[9,18],[33,18],[9,6],[33,6],[9,29],[8,28]]);
-  ents(L,'a',[[3,36],[30,30],[21,22],[21,18],[8,29]]);
-  ents(L,'c',[[8,34],[14,32],[13,25],[18,23],[11,18],[31,18],[9,36]]);
-  ents(L,'i',[[8,36],[26,38]]);ents(L,'s',[[26,32],[28,37]]);
-  ents(L,'n',[[9,33],[13,30],[29,25]]);
-  ents(L,'l',[[17,33],[23,35],[18,37],[17,28],[25,26],[14,9],[28,9],[14,16],[28,16],[21,13]]);
-  ents(L,'g',[[18,34],[23,36],[29,37],[26,28],[12,16],[30,16]]);ents(L,'q',[[15,27],[33,29]]);ents(L,'u',[[26,12],[24,34]]);
-  ents(L,'r',[[16,37],[25,33],[14,29],[28,26]]);
-  ents(L,'f',[[20,35],[22,33],[21,26],[34,28],[12,7],[30,7]]);
-  ents(L,'j',[[30,34],[24,27],[35,26]]);
-  ents(L,'y',[[30,35]]);ents(L,'x',[[35,27]]);ents(L,'M',[[21,8]]);
-  L.switches=[{x:11,y:27,doors:[[31,27]],msg:'Шлюз красного сектора разблокирован'}];
-  L.bossDoors=[[21,4]];
-  Object.assign(L,{name:'РАДИОВЫШКА',startA:0,fog:[6,10,18],fogK:.065,mus:2,
-    loadout:{w:[1,1,1,1,1,1,1,1,1,1,0,0,1,0],ammo:[80,24,80,12,60]},
-    extra:LEXTRA[2],
-    obj:()=>{
-      if(bossDead)return 'ЦЕЛЬ: выход открыт — отключи башню на терминале на севере!';
-      if(!P.keys.y)return 'ЦЕЛЬ: найди жёлтую карту в серверном зале';
-      if(!P.keys.x)return 'ЦЕЛЬ: включи рычаг в генераторной и возьми красную карту';
-      return 'ЦЕЛЬ: войди на арену и уничтожь Оператора башни';}});
-  return L;
-}
-const LEVELS=[buildL1,buildL2,buildL3];
-const BRIEF=[
-  'МИССИЯ 1 — КАНЬОН МЕТАЛЛОЛОМА. Свалка тянется до горизонта. Заберись в руины, найди бирюзовую ключ-карту и проберись к воротам завода.',
-  'МИССИЯ 2 — ПЕРЕРАБАТЫВАЮЩИЙ ЗАВОД. Тесные цеха, засады и запертые шлюзы. Найди жёлтую карту, включи оба рычага и добей конвейер.',
-  'МИССИЯ 3 — РАДИОВЫШКА. Последний комплекс. Забери жёлтую и красную карты, пройди на арену и останови Оператора башни.'
-];
-
 /* ---------- состояние игры ---------- */
 const WEAPONS=[
   {name:'ПУЛЬС-ПИСТОЛЕТ',ammo:0,rate:.3,dmg:14,pellets:1,spread:.012,snd:'pistol'},
@@ -1144,10 +1104,10 @@ const ET={
   sniper:{hp:40,spd:1.5,r:.27,sc:.84,sight:28,pc:.3,aim:.03,snd:'snipe',alert:'alertS',sentry:true},
   commander:{hp:45,spd:2.0,r:.27,sc:.55,sight:20,pc:.6,aim:.08,fly:true,lift:.34,snd:'eshotC',alert:'alertC',dsnd:'deathD',sentry:true}
 };
-const WALLTEX={'#':1,'%':2,'T':3,'A':4,'N':5,'C':6};
+const WALLTEX={'#':1,'%':2,'T':3,'A':4,'N':5,'C':6,'R':16,'I':17,'H':18,'E':19,'O':20,'G':21};
 const DOORCH={D:{tex:10},Y:{tex:11,key:'y'},B:{tex:12,key:'t'},K:{tex:13,key:'r'},L:{tex:14,locked:true},Z:{secret:true}};
 const ENEMYCH={r:'runner',g:'gunner',f:'drone',j:'heavy',M:'boss',q:'sniper',u:'commander'};
-const ITEMCH={h:'med',a:'armor',i:'ammo0',s:'ammo1',c:'ammo2',o:'ammo3','2':'wp1','3':'wp2','4':'wp3',w:'wp5',y:'keyY',t:'keyT',x:'keyR'};
+const ITEMCH={h:'med',a:'armor',i:'ammo0',s:'ammo1',c:'ammo2',o:'ammo3','2':'wp1','3':'wp2','4':'wp3',w:'wp5',y:'keyY',t:'keyT',x:'keyR',m:'mega',d:'quad',e:'god',z:'haste',b:'pack',k:'map',F:'ammo4'};
 const KEYN={y:'жёлтая',t:'бирюзовая',r:'красная'};
 const INF=9999;
 const DX8=[1,-1,0,0,1,1,-1,-1],DY8=[0,0,1,-1,1,-1,1,-1];
@@ -1159,6 +1119,9 @@ let bossDead=false,bossRef=null,snap=null,shake=0,dyingT=0,lastDoorMsg=-9,gameCl
 const P={x:2.5,y:2.5,a:0,vx:0,vy:0,hp:100,armor:0,weapons:[true,false,false,false,true,false,false,false,false,false,false,false,false,false],ammo:[50,0,0,0,0],cur:0,swTo:-1,low:0,drawing:false,pendSw:-1,rlG:null,mel:null,msd:1,melBuf:0,cam:0,camV:0,camCap:5,dashV:0,autoT:0,lockT:0,cool:0,flash:0,kick:0,beam:0,
   keys:{y:false,t:false,r:false},dashT:0,dashCD:0,dx:1,dy:0,inv:0,bobT:0,bobA:0,hurt:0,pick:0,pickCol:'#ffe27a',hurtFace:0,
   clip:[0,0,0,0],rl:null,cyc:null,rec:0,recv:0,rs:1,fv:0,lastShot:-9,heat:0,xh:0,hitT:0,hitK:false,dry:0,dryHeld:false};
+Ctx.P=P;Ctx.bossDead=()=>bossDead;
+let cracks={},secretIdx=-1,teleAt={},nextIdx=0,bossName='ОПЕРАТОР БАШНИ';
+const HAZ={9:20,10:30};
 const keys={};let mouseDown=false,locked=false,lockWas=false,mouseNX=.5;
 
 const msgBox=$('msgs');
@@ -1167,17 +1130,17 @@ function doorMsg(t){if(gameClock-lastDoorMsg>1.4){lastDoorMsg=gameClock;msg(t);}
 
 function mkEnemy(type,x,y){
   const d=ET[type];
-  return{type,d,x,y,hp:d.hp,state:'idle',t:Math.random()*6,cd:.8+Math.random(),pain:0,stun:0,atk:0,wind:0,dead:false,deathT:0,los:false,losT:Math.random()*.2,
+  return{type,d,x,y,hp:d.hp,mhp:d.hp,state:'idle',t:Math.random()*6,cd:.8+Math.random(),pain:0,stun:0,atk:0,wind:0,dead:false,deathT:0,los:false,losT:Math.random()*.2,
     strafe:Math.random()<.5?1:-1,strafeT:0,walk:0,zig:Math.random()*6,burst:0,burstT:0,r:d.r,sumT:6,fxT:0,ph2:false,done:false,
     // ИИ: направление взгляда, шкала внимания, последнее известное место игрока, пост, патруль, поиск, роли
     face:Math.random()*TAU,aw:0,lk:null,seenT:0,react:0,hx:x,hy:y,wp:null,wpT:Math.random()*2,wpS:0,sT:0,sw:0,sTotal:0,sWp:null,sPts:0,invT:0,hes:0,
     fl:Math.random()<.5?1:-1,kx:0,ky:0,slam:0,rally:0,rcd:3+Math.random()*3,cs:'peek',cover:null,hideT:0,aimA:0,pat:null,stp:0};
 }
 function loadLevel(i,restore){
-  levelIdx=i;const def=LEVELS[i]();LV=def;MW=def.w;MH=def.h;
+  levelIdx=i;markSeen(i);const def=LEVELS[i].build();def.info=LEVELS[i];LV=def;MW=def.w;MH=def.h;
   ct=new Uint8Array(MW*MH);wtex=new Uint8Array(MW*MH);dgrid=new Int16Array(MW*MH).fill(-1);doors=[];
   ltA=def.lt;flA=def.fl;clA=def.cl;fogRGB=def.fog;fogK=def.fogK;
-  enemies=[];items=[];projs=[];fxs=[];blockers=[];barrels=[];swAt={};exitIdx=-1;bossDead=false;bossRef=null;fcache.clear();
+  enemies=[];items=[];projs=[];fxs=[];blockers=[];barrels=[];swAt={};cracks={};secretIdx=-1;teleAt={};exitIdx=-1;bossDead=false;bossRef=null;fcache.clear();
   switches=def.switches;for(const s of switches)s.on=false;
   triggers=def.triggers;for(const t of triggers)t.done=false;
   stats={kills:0,totalK:0,items:0,totalI:0,secrets:0,totalS:0,time:0};
@@ -1186,6 +1149,8 @@ function loadLevel(i,restore){
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
     const ch=def.m[y][x],idx=y*MW+x,cx=x+.5,cy=y+.5;
     if(ch==='.')continue;
+    if(ch==='W'){const bt=WALLTEX[def.sec[x+','+y]||'#']||1;ct[idx]=1;wtex[idx]=CRK[bt]||bt;cracks[idx]=1;stats.totalS++;continue;}
+    if(ch==='V'){ct[idx]=1;wtex[idx]=15;secretIdx=idx;stats.totalS++;continue;}
     if(WALLTEX[ch]){ct[idx]=1;wtex[idx]=WALLTEX[ch];continue;}
     if(ch==='S'){ct[idx]=1;wtex[idx]=7;const s=switches.find(q=>q.x===x&&q.y===y);if(s)swAt[idx]=s;continue;}
     if(ch==='X'){ct[idx]=1;wtex[idx]=9;exitIdx=idx;continue;}
@@ -1196,20 +1161,22 @@ function loadLevel(i,restore){
       continue;
     }
     if(ch==='p'){start=[cx,cy];continue;}
-    if(ENEMYCH[ch]){const e=mkEnemy(ENEMYCH[ch],cx,cy);enemies.push(e);stats.totalK++;if(ch==='M')bossRef=e;continue;}
+    if(ENEMYCH[ch]){const e=mkEnemy(ENEMYCH[ch],cx,cy);enemies.push(e);stats.totalK++;if(ch==='M'){bossRef=e;if(def.boss&&def.boss.hp){e.hp=e.mhp=Math.round(e.hp*def.boss.hp);}}continue;}
     if(ITEMCH[ch]){const type=ITEMCH[ch];items.push({x:cx,y:cy,type,taken:false});if(type.indexOf('key')!==0)stats.totalI++;continue;}
     if(ch==='n'){const b={x:cx,y:cy,hp:12,dead:false,r:.3,barrel:true};barrels.push(b);blockers.push(b);continue;}
     if(ch==='l'){blockers.push({x:cx,y:cy,r:.3,dead:false,pylon:true});continue;}
     ct[idx]=1;wtex[idx]=1;
   }
+  fixCells(def);for(const t of(def.tele||[]))teleAt[t.y*MW+t.x]=t;
+  bossName=(def.boss&&def.boss.name)||'ОПЕРАТОР БАШНИ';{const bl=$('bossLbl');if(bl)bl.textContent=bossName;}
   P.x=start[0];P.y=start[1];P.a=def.startA||0;P.vx=P.vy=0;P.keys={y:false,t:false,r:false};
   gunReset();P.rl=null;P.cyc=null;P.rec=0;P.recv=0;P.dry=0;P.dryHeld=false;P.xh=0;P.hitT=0;P.heat=0;P.lastShot=-9;pts.length=0;tracers.length=0;
-  P.cool=0;P.flash=0;P.kick=0;P.beam=0;P.low=0;P.swTo=-1;P.mel=null;P.rlG=null;P.pendSw=-1;P.cam=0;P.camV=0;P.dashV=0;P.autoT=0;P.lockT=0;P.drawing=false;P.melBuf=0;P.dashT=0;P.dashCD=0;P.inv=0;P.hurt=0;P.pick=0;P.hurtFace=0;
+  P.cool=0;P.flash=0;P.kick=0;P.beam=0;P.low=0;P.swTo=-1;P.mel=null;P.rlG=null;P.pendSw=-1;P.cam=0;P.camV=0;P.dashV=0;P.autoT=0;P.lockT=0;P.drawing=false;P.melBuf=0;P.dashT=0;P.dashCD=0;P.inv=0;P.quad=0;P.god=0;P.haste=0;P.teleCD=0;P.hazT=.12;P.hurt=0;P.pick=0;P.hurtFace=0;
   if(restore){P.hp=restore.hp;P.armor=restore.armor;P.weapons=restore.weapons.slice();P.ammo=restore.ammo.slice();P.cur=restore.cur;}
   else{
     for(let k=0;k<NW;k++){if(def.loadout.w[k])P.weapons[k]=true;if(k<NR&&P.weapons[k])P.ammo[k]=Math.max(P.ammo[k],def.loadout.ammo[k]);}
     if(def.loadout.ammo[4])P.ammo[4]=Math.max(P.ammo[4],def.loadout.ammo[4]);
-    if(i>0)P.hp=Math.max(P.hp,60);
+    if(def.hpMin)P.hp=Math.max(P.hp,def.hpMin);
     if(!P.weapons[P.cur])P.cur=0;
   }
   fillClips();placeExtras(def);
@@ -1217,7 +1184,7 @@ function loadLevel(i,restore){
   musPat=def.mus;musStep=0;
   const mc=$('mini');mc.width=MW*3;mc.height=MH*3;
   $('boss').style.display='none';
-  msgBox.innerHTML='';msg(def.name);
+  msgBox.innerHTML='';msg(def.name);if(stats.totalS)msg('Секретов на уровне: '+stats.totalS);
   computeFlow();
 }
 
@@ -1330,16 +1297,83 @@ function useKey(){
     for(const p of s.doors){const d=doors[dgrid[p[1]*MW+p[0]]];if(d){d.locked=false;d.auto=false;openDoor(d);}}
     return;
   }
+  if(i===secretIdx){stats.secrets++;msg('СЕКРЕТНЫЙ ВЫХОД!');sfx('secret');finishLevel(true);return;}
   if(i===exitIdx){finishLevel();}
 }
+function openCell(p){const d=doors[dgrid[p[1]*MW+p[0]]];if(d){d.locked=false;d.auto=false;openDoor(d);}}
 function checkTriggers(){
   for(const t of triggers){
     if(t.done)continue;
     if(Math.hypot(P.x-t.x-.5,P.y-t.y-.5)<t.r){
-      t.done=true;msg(t.msg);sfx('alert');
-      for(const p of t.doors){const d=doors[dgrid[p[1]*MW+p[0]]];if(d){d.locked=false;d.auto=false;openDoor(d);}}
-      for(const e of enemies)if(!e.dead&&e.state!=='chase'&&Math.hypot(e.x-P.x,e.y-P.y)<16)spot(e);
+      t.done=true;
+      if(t.msg)msg(t.msg);
+      if(!t.quiet)sfx('alert');else sfx('secret');
+      for(const p of t.doors)openCell(p);
+      if(!t.quiet)for(const e of enemies)if(!e.dead&&e.state!=='chase'&&Math.hypot(e.x-P.x,e.y-P.y)<16)spot(e);
+      if(t.lock)for(const p of t.lock){const d=doors[dgrid[p[1]*MW+p[0]]];if(d){d.locked=true;d.auto=false;if(d.open>0)d.state=3;}}
+      if(t.waves){t.act=true;t.wi=0;t.cleared=false;spawnWave(t);}
     }
+  }
+}
+function spawnWave(t){
+  const w=t.waves[t.wi];t.list=[];
+  if(t.waves.length>1)msg('ВОЛНА '+(t.wi+1)+' / '+t.waves.length);
+  for(const q of w){
+    const e=mkEnemy(ENEMYCH[q[0]],q[1]+.5,q[2]+.5);enemies.push(e);stats.totalK++;t.list.push(e);
+    addFx(SPARKT,e.x,e.y,.5,1.2,.5);spot(e);e.react=.5;
+  }
+  sfx('tele');
+}
+function waveUpdate(){
+  for(const t of triggers){
+    if(!t.act||t.cleared||!t.list)continue;
+    for(const e of t.list)if(!e.dead)return;
+    t.wi++;
+    if(t.wi<t.waves.length){spawnWave(t);continue;}
+    t.cleared=true;t.act=false;
+    msg(t.clear||'Арена зачищена');sfx('power');
+    for(const p of(t.lock||[]))openCell(p);
+    for(const p of(t.clearDoors||[]))openCell(p);
+    for(const dp of(t.drops||[]))items.push({x:dp[1]+.5,y:dp[2]+.5,type:dp[0],taken:false,drop:true});
+  }
+}
+/* ---- среда: кислота и лава, телепорты, таймеры бонусов, обвал трещин ---- */
+function crumble(ci){
+  if(!cracks[ci])return;
+  delete cracks[ci];ct[ci]=0;wtex[ci]=0;stats.secrets++;
+  const x=ci%MW+.5,y=((ci/MW)|0)+.5;
+  msg('СЕКРЕТ НАЙДЕН! Стена обрушилась');sfx('secret');sfx('crumble');
+  spawnBoom(x,y,.3,1.3);addFx(PUFF,x,y,.4,1.2,.7);shake=Math.max(shake,.7);fcache.clear();computeFlow();
+}
+function hammerWall(x,y){const ci=Math.floor(y)*MW+Math.floor(x);if(cracks[ci])crumble(ci);}
+function envUpdate(dt){
+  if(P.quad>0)P.quad-=dt;if(P.god>0)P.god-=dt;if(P.haste>0)P.haste-=dt;if(P.teleCD>0)P.teleCD-=dt;
+  const cx=Math.floor(P.x),cy=Math.floor(P.y);
+  if(cx>=0&&cy>=0&&cx<MW&&cy<MH){
+    const ci=cy*MW+cx,hz=HAZ[flA[ci]];
+    if(hz&&P.inv<=0&&!(P.god>0)){P.hazT-=dt;if(P.hazT<=0){P.hazT=.25;hurtPlayer(hz*.25,true);}}
+    else P.hazT=.12;
+    const T=teleAt[ci];
+    if(T&&P.teleCD<=0){
+      P.teleCD=1.2;addFx(SPARKT,P.x,P.y,.5,1.2,.4);
+      P.x=T.tx+.5;P.y=T.ty+.5;if(T.a)P.a=T.a;P.vx=P.vy=0;P.pick=.45;P.pickCol='#c890ff';
+      sfx('tele');shake=Math.max(shake,.3);flowCell=-1;addFx(SPARKT,P.x,P.y,.5,1.2,.4);
+    }
+  }
+  waveUpdate();
+}
+/* клетки дверей и трещин берут пол/потолок/свет у соседней комнаты (иначе над дверью было бы небо) */
+function fixCells(def){
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
+    const i=y*MW+x,ch=def.m[y][x];
+    if(!(ct[i]===2||ch==='W'||ch==='X'||ch==='S'||ch==='V'))continue;
+    let best=-1;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;
+      const ni=ny*MW+nx;if(ct[ni]!==0)continue;
+      if(best<0||(def.cl[best]===255&&def.cl[ni]!==255))best=ni;
+    }
+    if(best>=0){def.fl[i]=def.fl[best];def.cl[i]=def.cl[best];def.lt[i]=def.lt[best];}
   }
 }
 
@@ -1347,7 +1381,7 @@ function checkTriggers(){
 function addFx(frames,x,y,lift,h,life,fb){fxs.push({frames,x,y,lift,h,life,t:0});}
 function spawnBoom(x,y,lift,h){addFx(BOOM,x,y,lift,h,.6);}
 function hurtPlayer(amt,env){
-  if(state!=='play'||P.inv>0||P.hp<=0)return;
+  if(state!=='play'||P.inv>0||P.god>0||P.hp<=0)return;
   if(!env)amt*=D.dmg;
   const ab=Math.min(P.armor,amt*.5);P.armor-=ab;P.hp-=(amt-ab);
   P.hurt=Math.min(.7,.22+amt/50);P.hurtFace=.7;sfx('hurt');
@@ -1361,6 +1395,7 @@ function die(){
 function explode(x,y,rad,dmg,src){
   spawnBoom(x,y,.25,Math.min(2.6,rad*.9+.5));sfxAt('boom',x,y);emitNoise(x,y,16,false);
   shake=Math.max(shake,Math.max(0,1-Math.hypot(P.x-x,P.y-y)/10));
+  for(const k of Object.keys(cracks)){const ci=+k,wx=ci%MW+.5,wy=((ci/MW)|0)+.5;if(Math.hypot(wx-x,wy-y)<rad+.8)crumble(ci);}
   if(src!==0){
     for(const e of enemies){
       if(e.dead)continue;const d=Math.hypot(e.x-x,e.y-y)-e.r;
@@ -1380,7 +1415,7 @@ function spot(e){
   e.state='chase';e.aw=1;e.lk=[P.x,P.y];e.seenT=0;e.react=boss?0:tele(.3);e.wind=0;e.slam=0;
   if(e.type==='sniper'){e.cs='peek';e.cover=null;}
   sfxAt(boss?'alert':(e.d.alert||'alert'),e.x,e.y);
-  if(boss){msg('ОПЕРАТОР БАШНИ АКТИВИРОВАН!');sfx('bossroar');}
+  if(boss){msg(bossName+' АКТИВИРОВАН!');sfx('bossroar');}
   else if(D.share>0){   // сложные режимы: сосед слышит крик, но узнаёт лишь примерное направление
     for(const q of enemies){
       if(q===e||q.dead||q.type==='boss'||q.state==='chase')continue;
@@ -1414,6 +1449,7 @@ function emitNoise(x,y,rad,fromPlayer){
 function dropItem(x,y,type){items.push({x,y,type,taken:false,drop:true});}
 function damageEnemy(e,amt,opt){
   if(e.dead)return;
+  if(P.quad>0)amt*=4;
   e.hp-=amt/D.hp;e.pain=.12;
   if(e.type==='boss'){if(e.state==='idle')wake(e);}
   else if(e.state!=='chase'){if(e.los||Math.hypot(e.x-P.x,e.y-P.y)<3)spot(e);else hear(e,P.x,P.y,1.2);}
@@ -1448,7 +1484,7 @@ function updatePlayer(dt){
   const cs=Math.cos(p.a),sn=Math.sin(p.a);
   let ix=cs*fw-sn*st,iy=sn*fw+cs*st;const il=Math.hypot(ix,iy);if(il>0){ix/=il;iy/=il;}
   const k=Math.min(1,dt*12);
-  p.vx+=(ix*4.3-p.vx)*k;p.vy+=(iy*4.3-p.vy)*k;
+  const ms=4.3*(p.haste>0?1.4:1);p.vx+=(ix*ms-p.vx)*k;p.vy+=(iy*ms-p.vy)*k;
   if(p.dashCD>0)p.dashCD-=dt;
   if(p.inv>0)p.inv-=dt;
   let vx=p.vx,vy=p.vy;
@@ -1627,7 +1663,7 @@ function meleeHits(m,mc){
   }
   if(!any&&!m.landed&&!m.wall){      // удар в стену: искры, лязг, небольшая отдача
     const wd=rayDist(p.x,p.y,cs,sn,mc.range+.15);
-    if(wd<mc.range+.1){m.wall=true;m.hs=mc.hs*.6;addFx(SPARK,p.x+cs*(wd-.05),p.y+sn*(wd-.05),.4,.2,.2);sfx(mc.wall);if(shakeOn){p.camV+=mc.cam*.5*CAM_W*2.718;p.camCap=5;}}
+    if(wd<mc.range+.1){m.wall=true;if(m.k===5)hammerWall(p.x+cs*(wd+.1),p.y+sn*(wd+.1));m.hs=mc.hs*.6;addFx(SPARK,p.x+cs*(wd-.05),p.y+sn*(wd-.05),.4,.2,.2);sfx(mc.wall);if(shakeOn){p.camV+=mc.cam*.5*CAM_W*2.718;p.camCap=5;}}
   }
 }
 function hitscan(w){
@@ -2041,6 +2077,16 @@ IS.wp12=mkSpr(32,16,g=>{BX(g,0,4,22,6,'#5a5f68','#8c929c','#22262c');R(g,'#ffd23
 IS.wp13=mkSpr(30,16,g=>{R(g,'#cfd8e4',14,0,3,14);for(const y of [3,6,9])EL(g,'#b8642a',15.5,y,7,2);CI(g,'#32f0e0',15.5,1,3);CI(g,'#ffffff',15.5,1,1.4);BX(g,6,12,18,4,'#4a525e','#8a94a2','#20242c');});
 IS.ammo4=mkSpr(16,18,g=>{BX(g,1,2,14,16,'#a83a1a','#e0603a','#4a1208');R(g,'#ffd23a',1,7,14,2);R(g,'#222',5,0,6,3);R(g,'#ffb02e',6,10,4,5);R(g,'#ff5a10',7,12,2,3);});
 Object.assign(ITH,{wp6:.24,wp7:.26,wp8:.28,wp9:.28,wp10:.26,wp11:.28,wp12:.28,wp13:.28,ammo4:.28});
+/* --- бонусы-секреты: сфера, квад, неуязвимость, турбо, рюкзак, карта --- */
+const PU={mega:1,quad:1,god:1,haste:1,pack:1,map:1};
+function orbSpr(c0,c1,c2,extra){return mkSpr(22,22,g=>{const gr=g.createRadialGradient(11,11,1,11,11,10.5);gr.addColorStop(0,c0);gr.addColorStop(.5,c1);gr.addColorStop(1,c2);g.fillStyle=gr;g.beginPath();g.arc(11,11,10.4,0,TAU);g.fill();CI(g,'rgba(255,255,255,.9)',7,7,2.2);if(extra)extra(g);});}
+IS.mega=orbSpr('#ffffff','#3ab8ff','#0a2a8a',g=>{R(g,'#fff',10,5,2,12);R(g,'#fff',5,10,12,2);});
+IS.god=orbSpr('#fffbd0','#ffc83a','#8a4a00',g=>{g.strokeStyle='#fff6a0';g.lineWidth=1;g.beginPath();g.arc(11,11,7,0,TAU);g.stroke();});
+IS.quad=mkSpr(20,20,g=>{BX(g,1,1,18,18,'#7a2ad0','#c890ff','#2a0a5a');R(g,'#fff',5,4,3,7);R(g,'#fff',12,4,3,13);R(g,'#fff',5,10,10,3);R(g,'#ffd0ff',2,2,2,1);});
+IS.haste=mkSpr(18,22,g=>{PG(g,'#0a8a84',[11,0,2,12,8,12,5,22,16,8,10,8]);PG(g,'#32f0e0',[10,2,4,11,9,11,7,18,13,9,9,9]);PG(g,'#e6fffd',[10,4,7,10,10,10,9,14,11,9,8,9]);});
+IS.pack=mkSpr(22,22,g=>{BX(g,2,5,18,16,'#6a7a3a','#a0b068','#2a3216');R(g,'#3a2a1a',2,11,18,2);BX(g,7,1,8,5,'#4a525e','#8a94a2','#20242c');R(g,'#ffd23a',9,13,4,3);R(g,'#c83a2a',4,7,3,3);R(g,'#32f0e0',15,7,3,3);});
+IS.map=mkSpr(22,20,g=>{BX(g,1,2,20,16,'#d8c898','#f4e8bc','#8a7a4a');for(let i=0;i<4;i++)R(g,'#2a8a8a',3,5+i*3,16,1);R(g,'#2a8a8a',8,3,1,13);R(g,'#2a8a8a',14,3,1,13);R(g,'#c83a2a',10,8,3,3);});
+Object.assign(ITH,{mega:.34,god:.34,quad:.32,haste:.34,pack:.32,map:.3});
 /* ---- снаряды и их спрайты ---- */
 SP.pball=glowSpr(24,[[0,'rgba(255,255,255,1)'],[.25,'rgba(240,190,255,1)'],[.55,'rgba(190,80,255,.7)'],[1,'rgba(150,30,255,0)']]);
 SP.gren=mkSpr(16,16,g=>{CI(g,OL,8,8,7);CI(g,'#5d6b3a',8,8,6);CI(g,'#9aaa66',6,6,2.4);R(g,'#27301a',2,8,12,1);R(g,'#ffd23a',6,2,4,2);R(g,'#3a3f46',6,0,4,3);R(g,'#ff2a1a',7,5,2,2);});
@@ -3053,7 +3099,7 @@ function aiCommander(e,dt,dist,ux,uy,sp){
 // БОСС: каждая атака — с телеграфом (заряд, свечение ядра)
 function bossFire(e){
   if(e.pat==='sum'){
-    e.sumT=11;msg('Оператор вызывает дронов!');
+    e.sumT=11;msg('Босс вызывает дронов!');
     for(let k=0;k<2;k++){
       const a=Math.random()*TAU,sx=e.x+Math.cos(a)*1.6,sy=e.y+Math.sin(a)*1.6;
       if(canStand(sx,sy,.3,0,true)&&Math.hypot(sx-P.x,sy-P.y)>1.6){const q=mkEnemy('drone',sx,sy);q.state='chase';q.lk=[P.x,P.y];q.react=.4;enemies.push(q);stats.totalK++;spawnBoom(sx,sy,.3,.6);}
@@ -3069,8 +3115,8 @@ function bossFire(e){
   }
 }
 function aiBoss(e,dt,dist,ux,uy,sp0){
-  const d=e.d,frac=e.hp/d.hp;
-  if(frac<.5&&!e.ph2){e.ph2=true;msg('ОПЕРАТОР ПЕРЕГРУЖЕН — ОСТОРОЖНО!');sfx('bossroar');e.cd=.6;}
+  const d=e.d,frac=e.hp/e.mhp;
+  if(frac<.5&&!e.ph2){e.ph2=true;msg(bossName+' ПЕРЕГРУЖЕН — ОСТОРОЖНО!');sfx('bossroar');e.cd=.6;}
   if(e.wind>0){e.wind-=dt;e.atk=Math.max(e.atk,.1);if(e.wind<=0)bossFire(e);}
   e.strafeT-=dt;if(e.strafeT<=0){e.strafeT=1.4+Math.random()*2;e.strafe=-e.strafe;}
   let mx=0,my=0;if(dist>9){mx=ux;my=uy;}else if(dist<5){mx=-ux;my=-uy;}
@@ -3096,7 +3142,7 @@ function updateEnemyCore(e,dt){
     e.deathT+=dt;
     if(e.type==='boss'){
       e.fxT-=dt;if(e.fxT<=0&&e.deathT<2.4){e.fxT=.14;spawnBoom(e.x+(Math.random()-.5)*1.4,e.y+(Math.random()-.5)*1.4,.2+Math.random()*.6,.8+Math.random()*.8);shake=Math.max(shake,.5);}
-      if(e.deathT>=2.4&&!e.done){e.done=true;bossDead=true;for(const p of LV.bossDoors){const dd=doors[dgrid[p[1]*MW+p[0]]];if(dd){dd.locked=false;dd.auto=false;openDoor(dd);}}msg('ОПЕРАТОР УНИЧТОЖЕН! ВЫХОД НА СЕВЕРЕ ОТКРЫТ');sfx('win');}
+      if(e.deathT>=2.4&&!e.done){e.done=true;bossDead=true;for(const p of LV.bossDoors){const dd=doors[dgrid[p[1]*MW+p[0]]];if(dd){dd.locked=false;dd.auto=false;openDoor(dd);}}msg(bossName+' УНИЧТОЖЕН!'+(LV.bossDeadMsg||''));sfx('win');}
     }
     return;
   }
@@ -3175,6 +3221,14 @@ Object.assign(ITEMDEF,{
   wp13:{use:()=>giveWeapon(13,60,'ТЕСЛА-ПУШКА «ГРОЗА»'),snd:'key',col:'#7fe8ff'},
   ammo4:{use:()=>addAmmo(4,50,'Топливо'),snd:'pickup',col:'#ffb02e'}
 });
+Object.assign(ITEMDEF,{
+  mega:{use:()=>{P.hp=Math.max(P.hp,200);P.armor=Math.max(P.armor,200);return 'СУПЕР-СФЕРА! Здоровье и броня — 200';},snd:'power',col:'#5ab8ff'},
+  god:{use:()=>{P.god=20;return 'НЕУЯЗВИМОСТЬ на 20 секунд!';},snd:'power',col:'#ffd23a'},
+  quad:{use:()=>{P.quad=30;return 'КВАД-УРОН! Урон ×4 на 30 секунд';},snd:'power',col:'#c070ff'},
+  haste:{use:()=>{P.haste=30;return 'ТУРБО! Скорость выше на 30 секунд';},snd:'power',col:'#32f0e0'},
+  pack:{use:()=>{for(let k=0;k<5;k++)P.ammo[k]=AMMO_MAX[k];fillClips();return 'РЮКЗАК: все боезапасы пополнены';},snd:'power',col:'#ffe27a'},
+  map:{use:()=>{explored.fill(1);return 'КАРТА УРОВНЯ получена (TAB — мини-карта)';},snd:'power',col:'#7affb0'}
+});
 const extraTaken=new Set();
 function freeCell(cx,cy){
   for(let r=0;r<7;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
@@ -3191,13 +3245,6 @@ function placeExtras(def){
     items.push({x:c[0]+.5,y:c[1]+.5,type:x[0],taken:false});stats.totalI++;
   }
 }
-// где лежат новые стволы и патроны (координаты клеток; привязываются к ближайшему свободному полу)
-const LEXTRA=[
-  [['wp6',6,20],['wp7',22,21],['ammo0',9,21]],
-  [['wp8',19,16],['wp9',35,11],['wp12',21,23],['ammo4',18,22],['ammo4',23,25],['ammo4',37,12],['ammo0',24,16],['ammo3',14,17]],
-  [['wp10',7,35],['wp11',20,29],['wp13',30,11],['ammo4',8,34],['ammo4',24,28],['ammo4',21,12],['ammo2',10,36],['ammo2',32,12],['ammo3',26,36]]
-];
-
 function updateItems(){
   for(const it of items){
     if(it.taken)continue;
@@ -3217,7 +3264,7 @@ function update(dt){
     updatePlayer(dt);updateWeapon(dt);
     const pc=Math.floor(P.y)*MW+Math.floor(P.x);
     flowT-=dt;if(pc!==flowCell||flowT<=0){flowCell=pc;flowT=.5;computeFlow();}
-    updateItems();checkTriggers();
+    updateItems();checkTriggers();envUpdate(dt);
     const px=Math.floor(P.x),py=Math.floor(P.y);
     for(let y=py-3;y<=py+3;y++)for(let x=px-3;x<=px+3;x++)if(x>=0&&y>=0&&x<MW&&y<MH)explored[y*MW+x]=1;
   }else if(state==='dying'){
@@ -3230,16 +3277,30 @@ function update(dt){
   if(P.hurt>0)P.hurt-=dt;if(P.pick>0)P.pick-=dt;if(P.hurtFace>0)P.hurtFace-=dt;if(P.lockT>0)P.lockT-=dt;
   shake=Math.max(0,shake-dt*1.6);
 }
-function finishLevel(){
+function finishLevel(sec){
   if(state!=='play')return;
   sfx('win');mouseDown=false;
+  const info=LEVELS[levelIdx],nx=(sec&&info.secret!=null)?info.secret:info.next;nextIdx=nx;
   const tm=Math.floor(stats.time),ts=`Враги: ${stats.kills}/${stats.totalK}\nПредметы: ${stats.items}/${stats.totalI}\nСекреты: ${stats.secrets}/${stats.totalS}\nВремя: ${Math.floor(tm/60)}:${String(tm%60).padStart(2,'0')}`;
   if(document.exitPointerLock)try{document.exitPointerLock();}catch(e){}
-  if(levelIdx>=LEVELS.length-1){state='win';$('wStats').textContent=ts;showScr('scWin');}
+  if(nx<0){state='win';$('wStats').textContent=ts;showScr('scWin');}
   else{
-    state='inter';$('iTitle').textContent='УРОВЕНЬ ПРОЙДЕН: '+LV.name;$('iStats').textContent=ts;$('iStats').style.whiteSpace='pre-line';
-    $('iBrief').textContent=BRIEF[levelIdx+1];showScr('scInter');
+    state='inter';markSeen(nx);buildLevelSel();
+    $('iTitle').textContent=(sec?'СЕКРЕТНЫЙ ВЫХОД! ':'УРОВЕНЬ ПРОЙДЕН: ')+LV.name;$('iStats').textContent=ts+(stats.totalS&&stats.secrets>=stats.totalS?'\n★ ВСЕ СЕКРЕТЫ НАЙДЕНЫ ★':'');$('iStats').style.whiteSpace='pre-line';
+    $('iBrief').textContent=LEVELS[nx].brief;showScr('scInter');
   }
+}
+/* прогресс: какие уровни игрок уже открывал (секретные появляются в списке миссий только после первого посещения) */
+let SEEN=null;
+function seenSet(){if(!SEEN){try{SEEN=new Set(JSON.parse(localStorage.getItem('dustcircuit.seen')||'[]'));}catch(e){SEEN=new Set();}}return SEEN;}
+function markSeen(i){const q=seenSet();if(!q.has(i)){q.add(i);try{localStorage.setItem('dustcircuit.seen',JSON.stringify([...q]));}catch(e){}}}
+function buildLevelSel(){
+  const box=$('lsel');if(!box)return;box.innerHTML='';
+  LEVELS.forEach((info,i)=>{
+    if(info.hidden&&!seenSet().has(i)&&location.search.indexOf('all')<0)return;
+    const b=document.createElement('button');b.className='lbtn'+(info.hidden?' sec':'');b.textContent=info.tag;b.title=info.title||'';
+    b.onclick=()=>startGame(i);box.appendChild(b);
+  });
 }
 
 /* ---------- рендер (raycasting на Canvas 2D, 320x200) ---------- */
@@ -3297,7 +3358,7 @@ function collectSprites(){
   for(const it of items){
     if(it.taken)continue;
     const k=it.type;
-    sprList.push({x:it.x,y:it.y,spr:IS[k],h:ITH[k],lift:.03+Math.sin(gameClock*3+it.x*2)*.015,fb:k.indexOf('key')===0||k.indexOf('wp')===0,tint:0});
+    sprList.push({x:it.x,y:it.y,spr:IS[k],h:ITH[k],lift:.03+Math.sin(gameClock*3+it.x*2)*.015,fb:k.indexOf('key')===0||k.indexOf('wp')===0||!!PU[k],tint:0});
   }
   for(const b of blockers){
     if(b.dead)continue;
@@ -3424,7 +3485,7 @@ function render(){
 }
 /* ---------- HUD ---------- */
 const el={rs:$('vRs'),amw:$('vAmW'),rb:$('rbar'),rbf:$('rbF'),xh:$('xh'),hm:$('hm'),hp:$('vHp'),ar:$('vAr'),am:$('vAm'),wn:$('wName'),dash:$('dashF'),kY:$('kY'),kT:$('kT'),kR:$('kR'),obj:$('obj'),fl:$('fl'),fl2:$('fl2'),boss:$('boss'),bossF:$('bossF'),slots:Array.from({length:14},(_,i)=>$('s'+i)),lock:$('lock'),hud:$('hud')};
-const hc={};
+const hc={};el.pu=$('pu');el.pv=$('pv');
 function setT(k,e,v){if(hc[k]!==v){hc[k]=v;e.textContent=v;}}
 function setC(k,e,v){if(hc[k]!==v){hc[k]=v;e.className=v;}}
 function updateHUD(){
@@ -3441,11 +3502,13 @@ function updateHUD(){
   }
   setC('kY',el.kY,'key y'+(P.keys.y?' on':''));setC('kT',el.kT,'key t'+(P.keys.t?' on':''));setC('kR',el.kR,'key r'+(P.keys.r?' on':''));
   el.dash.style.width=((1-clamp(P.dashCD/1.5,0,1))*100).toFixed(0)+'%';
-  setT('obj',el.obj,LV?LV.obj():'');
+  setT('obj',el.obj,LV?LV.obj()+(stats.totalS?'  ·  секреты '+stats.secrets+'/'+stats.totalS:''):'');
+  {const pt=[];if(P.quad>0)pt.push('КВАД-УРОН '+Math.ceil(P.quad));if(P.god>0)pt.push('НЕУЯЗВИМОСТЬ '+Math.ceil(P.god));if(P.haste>0)pt.push('ТУРБО '+Math.ceil(P.haste));
+   setT('pu',el.pu,pt.join('   '));setC('pv',el.pv,'pv'+(P.god>0?' god':P.quad>0?' quad':P.haste>0?' haste':''));}
   el.fl.style.opacity=clamp(P.hurt*1.5,0,.9).toFixed(2);
   el.lock.style.opacity=P.lockT>0&&state==='play'?(.45+.4*Math.sin(gameClock*28)).toFixed(2):'0';   // снайпер целится в игрока
   if(P.pick>0){el.fl2.style.background=P.pickCol;el.fl2.style.opacity=(P.pick*.55).toFixed(2);}else el.fl2.style.opacity=0;
-  if(bossRef&&!bossRef.dead&&bossRef.state!=='idle'){el.boss.style.display='block';el.bossF.style.width=(Math.max(0,bossRef.hp)/bossRef.d.hp*100).toFixed(1)+'%';}
+  if(bossRef&&!bossRef.dead&&bossRef.state!=='idle'){el.boss.style.display='block';el.bossF.style.width=(Math.max(0,bossRef.hp)/bossRef.mhp*100).toFixed(1)+'%';}
   else if(!bossRef||bossRef.dead)el.boss.style.display='none';
 }
 const faceG=$('face').getContext('2d');faceG.imageSmoothingEnabled=false;
@@ -3470,7 +3533,7 @@ function drawMini(){
   g.fillStyle='#050302';g.fillRect(0,0,mc.width,mc.height);
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
     const i=y*MW+x;if(!explored[i])continue;const t=ct[i];
-    if(t===0)g.fillStyle='#3a2c1e';
+    if(t===0){const f=flA[i];g.fillStyle=f===9?'#3ea82e':f===10?'#d4561a':f===11?'#b060ff':'#3a2c1e';}
     else if(t===1)g.fillStyle=i===exitIdx?'#32f0e0':swAt[i]?(swAt[i].on?'#3af0a0':'#ffd23a'):'#8a6a44';
     else{const d=doors[dgrid[i]];g.fillStyle=d.key==='y'?'#ffd23a':d.key==='t'?'#32f0e0':d.key==='r'?'#ff3a46':d.locked?'#aa3a3a':'#c0c0c0';}
     g.fillRect(x*3,y*3,3,3);
@@ -3490,7 +3553,7 @@ function showScr(id){
 function requestLock(){if(!cv.requestPointerLock)return;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
 function exitLock(){if(document.exitPointerLock&&document.pointerLockElement)try{document.exitPointerLock();}catch(e){}}
 function resetPlayer(){P.hp=100;P.armor=0;P.weapons=[true,false,false,false,true,false,false,false,false,false,false,false,false,false];P.ammo=[50,0,0,0,0];P.clip=[0,0,0,0];P.cur=0;P.prevW=0;gunReset();P.rl=null;P.rlG=null;P.cyc=null;P.mel=null;P.low=0;P.swTo=-1;}
-function startGame(){audioInit();resetPlayer();loadLevel(0);showScr(null);state='play';requestLock();}
+function startGame(i){audioInit();resetPlayer();loadLevel(i||0);showScr(null);state='play';requestLock();}
 function pause(){if(state!=='play')return;state='pause';loopsOff();mouseDown=false;exitLock();showScr('scPause');}
 function resume(){if(state!=='pause')return;showScr(null);state='play';audioInit();requestLock();}
 function retry(){audioInit();const s=snap;loadLevel(levelIdx,s);showScr(null);state='play';requestLock();}
@@ -3506,12 +3569,12 @@ document.querySelectorAll('.avol').forEach(i=>{
 document.querySelectorAll('.dbtn').forEach(b=>b.onclick=()=>setDiff(b.dataset.d));
 syncAudioUI();
 
-$('btnStart').onclick=startGame;
+$('btnStart').onclick=()=>startGame(0);
 $('btnResume').onclick=resume;
 $('btnRestart').onclick=retry;
 $('btnRetry').onclick=retry;
-$('btnNext').onclick=()=>{audioInit();loadLevel(levelIdx+1);showScr(null);state='play';requestLock();};
-$('btnAgain').onclick=startGame;
+$('btnNext').onclick=()=>{audioInit();loadLevel(nextIdx);showScr(null);state='play';requestLock();};
+$('btnAgain').onclick=()=>startGame(0);
 
 document.addEventListener('pointerlockchange',()=>{
   locked=document.pointerLockElement===cv;
@@ -3558,7 +3621,7 @@ function resize(){
 addEventListener('resize',resize);resize();
 
 /* ---------- главный цикл ---------- */
-resetPlayer();loadLevel(0);state='menu';
+resetPlayer();buildLevelSel();loadLevel(0);state='menu';
 let lastT=performance.now(),miniT=0,faceTm=0;
 function frame(now){
   requestAnimationFrame(frame);
