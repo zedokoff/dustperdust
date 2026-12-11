@@ -1,5 +1,8 @@
 import {LEVELS,Ctx} from './levels/index.js';
 import makeArt,{proj as P3} from './weapons3d.js';
+let booted=false;
+export default function boot(){
+if(booted)return;booted=true;
 const F3=88;
 'use strict';
 /* =====================================================================
@@ -775,14 +778,14 @@ function drawMelee(o,X,Y){
   const k=P.cur,m=o.mel,S=k===4?WP.kn:WP.hm,pv=S.piv;
   const draw=(spr,x,y,r,al,add)=>{
     cx2.save();cx2.translate(Math.round(X+pv[0]+x),Math.round(Y+pv[1]+y));cx2.rotate(r);
-    if(add)cx2.globalCompositeOperation='lighter';cx2.globalAlpha=al;cx2.drawImage(spr.c,-pv[0],-pv[1]);cx2.restore();
+    if(add)cx2.globalCompositeOperation='lighter';cx2.globalAlpha=al;cx2.drawImage(spr.c,-pv[0]-(spr.ox||0),-pv[1]);cx2.restore();
   };
   if(m.trail)for(const t of m.trail)draw(S.blade,t.x,t.y,t.r,t.a,true);
   draw(S.arm,m.x,m.y,m.r,1,false);
 }
 function drawWeapon(){
   const p=P,k=p.cur,o=wpose(),d=o.d,X=Math.round((W-112)/2+o.gx),Y=Math.round(WY0+o.gy);
-  const put=(s,dx,dy)=>{const ax=X+Math.round(dx||0),ay=Y+Math.round(dy||0);cx2.drawImage(s.c,ax,ay);return [ax,ay];};
+  const put=(s,dx,dy)=>{const ax=X+Math.round(dx||0),ay=Y+Math.round(dy||0);cx2.drawImage(s.c,ax-(s.ox||0),ay);return [ax,ay];};
   if(isMel(k)){drawMelee(o,X,Y);}
   else if(isGun(k)){drawGun(o,X,Y);}
   else if(isSaw(k)){drawSaw(o,X,Y);}
@@ -1551,7 +1554,8 @@ function updatePlayer(dt){
   const cs=Math.cos(p.a),sn=Math.sin(p.a);
   let ix=cs*fw-sn*st,iy=sn*fw+cs*st;const il=Math.hypot(ix,iy);if(il>0){ix/=il;iy/=il;}
   const k=Math.min(1,dt*12);
-  const ms=4.3*(p.haste>0?1.4:1)*(p.cur===SAW_K?SAW_SPEED:1);   // «Дружба» в руках: бегаем на 15% быстрееp.vx+=(ix*ms-p.vx)*k;p.vy+=(iy*ms-p.vy)*k;
+  const ms=4.3*(p.haste>0?1.4:1)*(p.cur===SAW_K?SAW_SPEED:1);   // «Дружба» в руках: бегаем на 15% быстрее
+  p.vx+=(ix*ms-p.vx)*k;p.vy+=(iy*ms-p.vy)*k;
   if(p.dashCD>0)p.dashCD-=dt;
   if(p.inv>0)p.inv-=dt;
   let vx=p.vx,vy=p.vy;
@@ -2440,7 +2444,7 @@ function drawSaw(o,X,Y){
   const d=o.d,g=cx2,run=d.run,e=sawPullE();
   g.save();
   if(o.rot){const px=X+56,py=Y+96;g.translate(px,py);g.rotate(o.rot);g.translate(-px,-py);}
-  const put=(s,dx,dy)=>{g.drawImage(s.c,X+Math.round(dx||0),Y+Math.round(dy||0));};
+  const put=(s,dx,dy)=>{g.drawImage(s.c,X+Math.round(dx||0)-(s.ox||0),Y+Math.round(dy||0));};
   put(WS.bar);
   // цепь: зубья бегут вдоль верхней кромки шины (в перспективе); пока двигатель молчит — стоит
   const ph=run?(gameClock*(d.cut?60:36))%4:0;
@@ -3118,7 +3122,7 @@ function drawGun(o,X,Y){
   const k=P.cur,d=o.d,g=cx2;
   g.save();
   if(o.rot){const px=X+GPV[0],py=Y+GPV[1];g.translate(px,py);g.rotate(o.rot);g.translate(-px,-py);}
-  const put=(s,dx,dy)=>{const ax=X+Math.round(dx||0),ay=Y+Math.round(dy||0);g.drawImage(s.c,ax,ay);return[ax,ay];};
+  const put=(s,dx,dy)=>{const ax=X+Math.round(dx||0),ay=Y+Math.round(dy||0);g.drawImage(s.c,ax-(s.ox||0),ay);return[ax,ay];};
   DG[k](o,d,X,Y,put,g);
   g.restore();
   gunFlash(k,o);
@@ -4013,3 +4017,4 @@ function frame(now){
 requestAnimationFrame(frame);
 
 if(location.search.indexOf('debug')>=0)window.__ev=s=>eval(s);
+}

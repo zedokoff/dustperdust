@@ -451,7 +451,21 @@ export default function makeArt(mkSpr) {
   const sawRear = s => s.box(swx + 2.4, -19.5, 28, 2.4, 9, 3, K.bk, { top: '#3a414c' });
   const sawGlove = s => RH(s, swx + 2.6, -14.5, 28.5, .95);
 
-  const W112 = (fn, w, tint) => sp(w || 112, 96, fn, tint);
+  // Кадр оружия — 112×96, но модель (рукава, предплечья, корпус) рисуется целиком: холст расширен влево, вправо и вниз.
+  // Логический левый верхний угол кадра сохранён в spr.ox (отступ слева) — движок рисует слой со сдвигом -ox,
+  // поэтому позиции слоёв в игре не меняются, а у краёв кадра нет обрезанных срезов.
+  const PAD_L = 56, PAD_R = 64, PAD_B = 48;
+  const W112 = (fn, w, tint) => {
+    const W = (w || 112) + PAD_L + PAD_R, H = 96 + PAD_B;
+    const spr = mkSpr(W, H, g => {
+      g.translate(PAD_L, 0);
+      const sc = new Scene(tint); fn(sc); sc.flush(g);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      if (!tint) outline(g, W, H);
+    });
+    spr.ox = PAD_L;
+    return spr;
+  };
   const cell = (fn, n) => { const a = []; for (let i = 0; i <= n; i++) a.push(W112(fn(i))); return a; };
 
   const WP = {
