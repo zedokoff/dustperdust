@@ -47,10 +47,10 @@ export function buildL8() {
     boss: { name: 'ОПЕРАТОР БАШНИ', hp: 1 }, bossDeadMsg: ' ВЫХОД НА СЕВЕРЕ ОТКРЫТ',
     loadout: lo([K.pist, K.shot, K.rif, K.rock, K.knife, K.rev, K.dbl, K.mini, K.gren, K.plas, K.rail, K.flame, K.tesla], [100, 40, 140, 16, 100]),
     obj: () => {
-      if (Ctx.bossDead()) return 'ЦЕЛЬ: выход открыт — отключи башню на терминале на севере!';
-      if (!Ctx.P.keys.y) return 'ЦЕЛЬ: найди жёлтую карту в серверном зале';
-      if (!Ctx.P.keys.r) return 'ЦЕЛЬ: включи рычаг в генераторной и возьми красную карту';
-      return 'ЦЕЛЬ: войди на арену и уничтожь Оператора башни';
+      if (Ctx.bossDead()) return 'Терминал на севере — отключи башню!';
+      if (!Ctx.P.keys.y) return 'Жёлтая карта — серверный зал';
+      if (!Ctx.P.keys.r) return 'Рычаг и красная карта — генераторная';
+      return 'На арену — убей Оператора';
     },
   });
   return L;

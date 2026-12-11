@@ -58,9 +58,9 @@ export function buildL7() {
     boss: { name: 'СТРАЖ ЦИТАДЕЛИ', hp: .5 }, bossDeadMsg: ' ВЫХОД ОТКРЫТ',
     loadout: lo([K.pist, K.shot, K.rif, K.rock, K.knife, K.rev, K.dbl, K.mini, K.gren, K.plas, K.rail, K.flame], [90, 36, 120, 12, 80]),
     obj: () => {
-      if (Ctx.bossDead()) return 'ЦЕЛЬ: Страж повержен — выход на севере тронного зала';
-      if (!Ctx.P.keys.y || !Ctx.P.keys.t) return 'ЦЕЛЬ: зачисти атриум, затем найди жёлтую (восток) и бирюзовую (запад) карты в галереях';
-      return 'ЦЕЛЬ: двери в тронный зал открыты картами — уничтожь Стража';
+      if (Ctx.bossDead()) return 'Страж убит — выход на севере';
+      if (!Ctx.P.keys.y || !Ctx.P.keys.t) return 'Зачисти атриум, найди карты';
+      return 'В тронный зал — убей Стража';
     },
   });
   return L;

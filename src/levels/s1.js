@@ -34,7 +34,7 @@ export function buildS1() {
   Object.assign(L, {
     name: 'СЕКРЕТНЫЙ УРОВЕНЬ: ПОЛИГОН ИСКРЫ', startA: 0, fog: [20, 30, 34], fogK: .045, mus: 1, hpMin: 100,
     loadout: lo([K.pist, K.shot, K.rif, K.knife, K.rev, K.dbl, K.mini, K.gren], [70, 24, 80, 6, 0]),
-    obj: () => 'ЦЕЛЬ: возьми оружие со стоек и выйди в центр полигона — затем выход на востоке',
+    obj: () => 'Оружие со стоек → центр → выход на восток',
   });
   return L;
 }

@@ -57,7 +57,7 @@ export function buildL4() {
   Object.assign(L, {
     name: 'РУИНЫ ОАЗИСА', startA: 0, fog: [190, 140, 90], fogK: .035, mus: 0, hpMin: 70,
     loadout: lo([K.pist, K.shot, K.rif, K.knife, K.rev, K.dbl, K.mini, K.gren], [70, 24, 80, 6, 0]),
-    obj: () => !Ctx.P.keys.y ? 'ЦЕЛЬ: найди жёлтую карту в храме на севере' : 'ЦЕЛЬ: жёлтая дверь на востоке площади → форт → выход',
+    obj: () => !Ctx.P.keys.y ? 'Жёлтая карта — храм на севере' : 'Жёлтая дверь на востоке → выход',
   });
   return L;
 }

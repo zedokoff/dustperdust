@@ -39,7 +39,7 @@ export function buildS2() {
     name: 'СЕКРЕТНЫЙ УРОВЕНЬ: КРИСТАЛЬНЫЙ ГРОТ', startA: 0, fog: [40, 14, 80], fogK: .05, mus: 2, hpMin: 100,
     boss: { name: 'ХРУСТАЛЬНЫЙ СТРАЖ', hp: .6 }, bossDeadMsg: ' ВЫХОД ОТКРЫТ',
     loadout: lo([K.pist, K.shot, K.rif, K.rock, K.knife, K.rev, K.dbl, K.mini, K.gren, K.plas, K.rail, K.flame], [90, 36, 120, 12, 80]),
-    obj: () => Ctx.bossDead() ? 'ЦЕЛЬ: Страж повержен — выход в северо-восточном углу грота' : 'ЦЕЛЬ: пробейся на север, в грот, и уничтожь Хрустального Стража',
+    obj: () => Ctx.bossDead() ? 'Страж убит — выход в углу грота' : 'На север, в грот — убей Стража',
   });
   return L;
 }

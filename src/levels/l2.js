@@ -77,9 +77,9 @@ export function buildL2() {
     name: 'ПЕРЕРАБАТЫВАЮЩИЙ ЗАВОД', startA: 0, fog: [10, 8, 12], fogK: .09, mus: 1, hpMin: 70,
     loadout: lo([K.pist, K.shot, K.rif, K.knife, K.rev], [60, 20, 40, 0, 0]),
     obj: () => {
-      if (!Ctx.P.keys.y) return 'ЦЕЛЬ: найди жёлтую карту в цехе травления (север, мостки над кислотой)';
-      if (!L.switches[0].on) return 'ЦЕЛЬ: жёлтая дверь на востоке → пресс-цех → рычаг в дальней комнате';
-      return 'ЦЕЛЬ: выходной шлюз открыт — иди на юг к терминалу';
+      if (!Ctx.P.keys.y) return 'Жёлтая карта — север, над кислотой';
+      if (!L.switches[0].on) return 'Жёлтая дверь на восток → рычаг';
+      return 'Шлюз открыт — на юг к терминалу';
     },
   });
   return L;

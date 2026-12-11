@@ -8,15 +8,24 @@ export const MARKUP = String.raw`<div id="wrap">
     <div id="boss"><span id="bossLbl">ОПЕРАТОР БАШНИ</span><i><b id="bossF"></b></i></div>
     <div id="lock"></div><div id="xh"></div><div id="hm"><i></i><i></i><i></i><i></i></div>
     <div id="pu"></div>
-    <div id="obj"></div>
     <div id="wbn"></div><div id="sawHud"></div>
-    <div id="bar">
-      <div class="pn"><span class="lb">ЗДОРОВЬЕ</span><span class="vl" id="vHp">100</span></div>
-      <div class="pn"><span class="lb">БРОНЯ</span><span class="vl teal" id="vAr">0</span></div>
-      <div class="pn" id="pFace"><canvas id="face" width="24" height="24"></canvas></div>
-      <div class="pn" id="pAm"><span class="lb" id="wName">ПУЛЬС-ПИСТОЛЕТ</span><span class="vl yel" id="vAmW"><span id="vAm">50</span><small id="vRs"></small></span><span class="rbar" id="rbar"><b id="rbF"></b></span></div>
-      <div class="pn" id="pWp"><div class="slots"><div class="slot" id="s0"></div><div class="slot" id="s6"></div><div class="slot" id="s1"></div><div class="slot" id="s7"></div><div class="slot" id="s2"></div><div class="slot" id="s8"></div><div class="slot" id="s3"></div><div class="slot" id="s9"></div><div class="slot" id="s4"></div><div class="slot" id="s5"></div><div class="slot" id="s10"></div><div class="slot" id="s11"></div><div class="slot" id="s12"></div><div class="slot" id="s13"></div><div class="slot" id="s14"></div></div></div></div>
-      <div class="pn"><div class="keys"><i class="key y" id="kY"></i><i class="key t" id="kT"></i><i class="key r" id="kR"></i></div><div class="dash"><b id="dashF"></b></div><span class="lb" style="margin-top:calc(var(--u)*1)">РЫВОК [SHIFT]</span></div>
+    <div id="hl">
+      <div id="vit">
+        <div class="face"><canvas id="face" width="24" height="24"></canvas></div>
+        <div class="vbars">
+          <div class="vrow hp" id="rHp"><span class="ic">✚</span><b class="vl" id="vHp">100</b><i class="bar"><u id="hpF"></u></i></div>
+          <div class="vrow ar"><span class="ic">◈</span><b class="vl teal" id="vAr">0</b><i class="bar"><u id="arF"></u></i></div>
+        </div>
+        <div class="keys"><i class="key y" id="kY"></i><i class="key t" id="kT"></i><i class="key r" id="kR"></i></div>
+      </div>
+      <div id="obj"><span class="ol"><em>▶</em> КУДА ИДТИ</span><span class="ot" id="objT"></span></div>
+    </div>
+    <div id="hr">
+      <div id="wpn">
+        <div class="slots"><div class="slot" id="s0"></div><div class="slot" id="s6"></div><div class="slot" id="s1"></div><div class="slot" id="s7"></div><div class="slot" id="s2"></div><div class="slot" id="s8"></div><div class="slot" id="s3"></div><div class="slot" id="s9"></div><div class="slot" id="s4"></div><div class="slot" id="s5"></div><div class="slot" id="s10"></div><div class="slot" id="s11"></div><div class="slot" id="s12"></div><div class="slot" id="s13"></div><div class="slot" id="s14"></div></div>
+        <div class="wbox" id="pAm"><span class="lb" id="wName">ПУЛЬС-ПИСТОЛЕТ</span><span class="vl yel" id="vAmW"><span id="vAm">50</span><small id="vRs"></small></span><span class="rbar" id="rbar"><b id="rbF"></b></span></div>
+      </div>
+      <div id="dsh"><span class="lb">РЫВОК <kbd>SHIFT</kbd></span><div class="dash"><b id="dashF"></b></div></div>
     </div>
   </div>
 

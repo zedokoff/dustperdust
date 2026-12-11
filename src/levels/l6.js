@@ -56,8 +56,8 @@ export function buildL6() {
     loadout: lo([K.pist, K.shot, K.rif, K.rock, K.knife, K.rev, K.dbl, K.mini, K.gren, K.plas, K.flame], [80, 30, 100, 10, 60]),
     obj: () => {
       const k = Ctx.P.keys, n = (k.y ? 1 : 0) + (k.t ? 1 : 0) + (k.r ? 1 : 0);
-      if (n < 3) return `ЦЕЛЬ: собери три карты в крыльях архива (${n}/3) — шагай на платформы хаба`;
-      return 'ЦЕЛЬ: все карты у тебя — коридор на востоке хаба ведёт к выходу';
+      if (n < 3) return `Собери карты в крыльях архива (${n}/3)`;
+      return 'Коридор на востоке хаба → выход';
     },
   });
   return L;

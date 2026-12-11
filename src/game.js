@@ -1,4 +1,6 @@
 import {LEVELS,Ctx} from './levels/index.js';
+import makeArt,{proj as P3} from './weapons3d.js';
+const F3=88;
 'use strict';
 /* =====================================================================
    DUST CIRCUIT — браузерный шутер в духе классических 2.5D-стрелялок.
@@ -634,16 +636,12 @@ function hammerArm(g){
   PGO(g,C.g1,[56,66,86,64,92,76,88,90,60,92,52,80]);PG(g,C.g2,[58,68,84,66,86,72,60,74]);R(g,C.g0,58,78,30,1);R(g,C.g0,58,84,28,1);
 }
 function hammerHead(g){PG(g,'#ffd070',[13,2,105,2,105,22,13,22]);}
-const WP={
-  kn:{arm:part(knifeArm),blade:part(knifeBlade),piv:[60,84]},
-  hm:{arm:part(hammerArm),blade:part(hammerHead),piv:[70,88]},
-  pst:{hand:part(artHandR),frame:part(pstFrame),cell:part(pstCell),slide:part(pstSlide),hc:part(g=>{pstCell(g);artSideHand(g,62,38);},180),he:part(g=>artSideHand(g,62,38),180)},
-  sh:{hand:part(shHand),bar:part(shBarrels),recv:part(shRecv),pump:part(shPump)},
-  rif:{hand:part(artHandR),barrel:part(rifBarrel),heat:part(rifHeat),body:part(rifBody),cell:part(rifCell),bolt:part(rifBolt),hc:part(g=>{rifCell(g);artSideHand(g,66,38);},180),he:part(g=>artSideHand(g,66,38),180)},
-  rk:{inner:part(rkInner),tip:part(rkTip),tube:part(rkTube),hands:part(rkHands)}
-};
-const WMUZ=[[56,3],[56,1],[56,3],[56,9]];   // дульный срез в координатах кадра
-const WEJ=[[67,33],[74,46]];                // окна выброса гильзы: пистолет, дробовик
+/* модели оружия — настоящая перспектива, см. weapons3d.js */
+const ART=makeArt(mkSpr);
+const WP=ART.WP,WG=ART.WG,WS=ART.WS,MZ=ART.MZ;
+const rz2=a=>[Math.round(a[0]),Math.round(a[1])];
+const WMUZ=[rz2(MZ[0]),rz2(MZ[1]),rz2(MZ[2]),rz2(MZ[3])];   // дульный срез в координатах кадра
+const WEJ=[rz2(P3(11.8,-13.5,41)),rz2(P3(11.2,-13,44))];     // окна выброса гильзы: пистолет, дробовик
 
 /* вспышки: 4 оружия × 3 формы × 2 фазы (крупная, затухающая) — пиксельные «звёзды» */
 function burst(g,cx,cy,Rr,n,seed,cols,xs){
@@ -694,8 +692,8 @@ const MEL={
 };
 // ключевые позы руки: [x,y,поворот(рад, по часовой)] относительно базового положения; s = ±1 — сторона замаха
 const MELK={
-  4:{idle:[28,10,.3],wind:s=>[28+s*30,8,.3+s*.95],end:s=>[28-s*32,12,.3-s*1.05],arc:-7},
-  5:{idle:[12,12,.12],wind:s=>[22,17,-.95],end:s=>[2,10,.55],arc:0}
+  4:{idle:[0,0,0],wind:s=>[s*30,-2,s*.95],end:s=>[-s*32,2,-s*1.05],arc:-7},
+  5:{idle:[0,0,0],wind:()=>[10,5,-1.07],end:()=>[-10,-2,.43],arc:0}
 };
 const WY0=H-96;
 const ss=(a,b,t)=>{t=clamp((t-a)/(b-a),0,1);return t*t*(3-2*t);};
@@ -789,23 +787,25 @@ function drawWeapon(){
   else if(isGun(k)){drawGun(o,X,Y);}
   else if(isSaw(k)){drawSaw(o,X,Y);}
   else if(k===0){
-    const S=WP.pst;put(S.hand);put(S.frame);
-    if(d.cell){const a=put(S.cell,d.cell[0],d.cell[1]);glass(a[0]+52,a[1]+42,8,14,d.frac,C.t2,C.t3);}
-    put(S.slide,0,d.sl);
-    if(d.old){const a=put(S.cell,d.old[0],d.old[1]);glass(a[0]+52,a[1]+42,8,14,d.oldFrac,C.t2,C.t3);}
-    if(d.handX>=0){const a=put(d.held?S.hc:S.he,d.handX,d.handY);if(d.held)glass(a[0]+52,a[1]+42,8,14,1,C.t2,C.t3);}
+    const S=WP.pst,lvl=f=>clamp(Math.ceil(f*4-1e-6),0,4);
+    put(S.hand);put(S.frame);put(S.slide,0,d.sl);
+    if(d.cell)put(S.cell[lvl(d.frac)],d.cell[0],d.cell[1]);
+    if(d.old)put(S.cell[lvl(d.oldFrac)],d.old[0],d.old[1]);
+    if(d.handX>=0)put(d.held?S.hc:S.he,d.handX,d.handY);
   }else if(k===1){
     const S=WP.sh;put(S.hand);put(S.bar);put(S.recv);put(S.pump,0,d.pump);
   }else if(k===2){
-    const S=WP.rif;put(S.hand);put(S.barrel);
+    const S=WP.rif,lvl=f=>clamp(Math.ceil(f*3-1e-6),0,3);
+    put(S.hand);put(S.barrel);
     if(d.heat>.02){cx2.globalAlpha=clamp(d.heat,0,.85);cx2.globalCompositeOperation='lighter';put(S.heat);cx2.globalCompositeOperation='source-over';cx2.globalAlpha=1;}
-    put(S.body);put(S.bolt,d.sl,0);
-    const bars=(a,fr)=>{for(let j=0;j<3;j++){const lit=fr>j/3+.001;cx2.fillStyle=lit?C.t2:'#0a3a40';cx2.fillRect(a[0]+48,a[1]+41+(2-j)*6,16,4);if(lit){cx2.fillStyle=C.t3;cx2.fillRect(a[0]+48,a[1]+41+(2-j)*6,16,1);}}};
-    if(d.cell)bars(put(S.cell,d.cell[0],d.cell[1]),d.frac);
-    if(d.old)bars(put(S.cell,d.old[0],d.old[1]),d.oldFrac);
-    if(d.handX>=0){const a=put(d.held?S.hc:S.he,d.handX,d.handY);if(d.held)bars(a,1);}
+    put(S.body);put(S.bolt,0,d.sl);
+    if(d.cell)put(S.cell[lvl(d.frac)],d.cell[0],d.cell[1]);
+    if(d.old)put(S.cell[lvl(d.oldFrac)],d.old[0],d.old[1]);
+    if(d.handX>=0)put(d.held?S.hc:S.he,d.handX,d.handY);
   }else{
-    const S=WP.rk;put(S.inner);put(S.tip,0,d.tip);put(S.tube);put(S.hands);
+    const S=WP.rk;put(S.tube);put(S.inner);
+    if(d.tip<14)put(S.tip,0,Math.round(d.tip*.5));
+    put(S.hands);
   }
   // трассеры: летят от ствола к точке прицеливания
   for(const t of tracers){
@@ -877,8 +877,8 @@ const DIFFS=[
     dmg:1,hp:1,react:1,aim:1,sight:1,hear:1,cd:1,spd:1,lose:6,tact:.35,pick:1,share:0,projSpd:1},
   {id:'hard',name:'СЛОЖНЫЙ',desc:'Быстрее замечают и точнее целятся, чаще обходят и прячутся за укрытиями, дольше ищут. Ресурсов меньше.',
     dmg:1.25,hp:1.15,react:.8,aim:.7,sight:1.1,hear:1.2,cd:.85,spd:1.08,lose:8,tact:.7,pick:.9,share:.5,projSpd:1.1},
-  {id:'nightmare',name:'КОШМАР',desc:'Слышат далеко, реагируют мгновенно, но всё равно телеграфируют удары. Тактика, связь между врагами, мало ресурсов.',
-    dmg:1.5,hp:1.3,react:.65,aim:.5,sight:1.2,hear:1.4,cd:.72,spd:1.15,lose:11,tact:1,pick:.8,share:1,projSpd:1.2}
+  {id:'nightmare',name:'КОШМАР',desc:'Враги бьют на 75% больнее, живучие, быстрые и точные, слышат и видят дальше, почти не дают передышки. На уровнях на треть больше противников. Ресурсов мало.',
+    dmg:1.75,hp:1.55,react:.5,aim:.38,sight:1.3,hear:1.6,cd:.6,spd:1.25,lose:14,tact:1,pick:.65,share:1,projSpd:1.3,extra:3}
 ];
 let D=DIFFS[1];
 const MIN_TELE=.22;                                  // ни при какой сложности телеграф атаки не короче этого (честность)
@@ -1179,6 +1179,22 @@ const wbn=$('wbn');
 function weaponBanner(name,sub){if(!wbn)return;wbn.innerHTML=(sub?'<small>'+sub+'</small>':'')+name;wbn.classList.remove('on');void wbn.offsetWidth;wbn.classList.add('on');}
 function doorMsg(t){if(gameClock-lastDoorMsg>1.4){lastDoorMsg=gameClock;msg(t);}}
 
+/* КОШМАР: каждому третьему обычному врагу добавляется напарник рядом (подкрепление) */
+function reinforce(){
+  if(!D.extra)return;
+  let n=0;const base=enemies.slice();
+  for(const e of base){
+    if(e.dead||e.type==='boss'||e.type==='commander')continue;
+    if(++n%D.extra!==0)continue;
+    const type=e.type==='heavy'?'gunner':e.type;
+    for(let t=0;t<14;t++){
+      const a=Math.random()*TAU,r=1+Math.random()*1.6,x=e.x+Math.cos(a)*r,y=e.y+Math.sin(a)*r;
+      if(Math.hypot(x-P.x,y-P.y)<5)continue;
+      if(!canStand(x,y,.3,0,!!ET[type].fly)||!hasLOS(e.x,e.y,x,y))continue;
+      enemies.push(mkEnemy(type,x,y));stats.totalK++;break;
+    }
+  }
+}
 function mkEnemy(type,x,y){
   const d=ET[type];
   return{type,d,x,y,hp:d.hp,mhp:d.hp,state:'idle',t:Math.random()*6,cd:.8+Math.random(),pain:0,stun:0,atk:0,wind:0,dead:false,deathT:0,los:false,losT:Math.random()*.2,
@@ -1230,7 +1246,7 @@ function loadLevel(i,restore){
     if(def.hpMin)P.hp=Math.max(P.hp,def.hpMin);
     if(!P.weapons[P.cur])P.cur=0;
   }
-  fillClips();placeExtras(def);
+  fillClips();placeExtras(def);reinforce();
   snap={hp:P.hp,armor:P.armor,weapons:P.weapons.slice(),found:P.found.slice(),ammo:P.ammo.slice(),cur:P.cur};
   musPat=def.mus;musStep=0;
   const mc=$('mini');mc.width=MW*3;mc.height=MH*3;
@@ -1535,7 +1551,7 @@ function updatePlayer(dt){
   const cs=Math.cos(p.a),sn=Math.sin(p.a);
   let ix=cs*fw-sn*st,iy=sn*fw+cs*st;const il=Math.hypot(ix,iy);if(il>0){ix/=il;iy/=il;}
   const k=Math.min(1,dt*12);
-  const ms=4.3*(p.haste>0?1.4:1);p.vx+=(ix*ms-p.vx)*k;p.vy+=(iy*ms-p.vy)*k;
+  const ms=4.3*(p.haste>0?1.4:1)*(p.cur===SAW_K?SAW_SPEED:1);   // «Дружба» в руках: бегаем на 15% быстрееp.vx+=(ix*ms-p.vx)*k;p.vy+=(iy*ms-p.vy)*k;
   if(p.dashCD>0)p.dashCD-=dt;
   if(p.inv>0)p.inv-=dt;
   let vx=p.vx,vy=p.vy;
@@ -2160,16 +2176,7 @@ function tsBody(g){
   R(g,C.t2,44,60,24,2);R(g,C.t3,44,60,24,1);OB(g,46,48,20,5,C.s2,C.s4,C.s0);
 }
 /* ===== собираем слои ===== */
-const WG={
-  rv:{hand:part(artHandR),frame:part(rvFrame),ham:part(rvHam),hc:part(g=>{rvLoader(g);artSideHand(g,66,32);},180),he:part(g=>artSideHand(g,66,32),180)},
-  db:{hand:part(shHand),bar:part(dbBarrels),recv:part(dbRecv),hl:part(dbHandL),shell:part(dbShell,12),hs:part(dbHandShells,180)},
-  mg:{body:part(mgBody),hands:part(mgHands)},
-  gl:{bar:part(glBarrel),frame:part(glFrame),hands:part(glHands)},
-  pl:{hand:part(artHandR),body:part(plBody),vent:part(plVent)},
-  rl:{hand:part(artHandR),rails:part(rlRails),glow:part(rlCoilGlow),body:part(rlBody),plate:part(rlPlate,12)},
-  fn:{hand:part(artHandR),noz:part(fnNozzle),body:part(fnBody)},
-  ts:{hand:part(artHandR),rod:part(tsRod),coils:part(tsCoils),body:part(tsBody)}
-};
+/* (слои новых моделей — в weapons3d.js) */
 /* ---- предметы на полу ---- */
 IS.wp6=mkSpr(30,14,g=>{R(g,'#6e7682',0,3,18,3);R(g,'#c4ccd8',0,3,18,1);EL(g,'#4a525e',14,7,5,4);EL(g,'#8a94a2',14,6,3,2);PG(g,'#8c4c24',[18,5,26,8,24,13,17,10]);R(g,'#2c3038',0,5,18,1);});
 IS.wp7=mkSpr(32,14,g=>{R(g,'#6e7682',0,2,22,3);R(g,'#6e7682',0,6,22,3);R(g,'#c4ccd8',0,2,22,1);R(g,'#2c3038',0,5,22,1);BX(g,18,3,8,8,'#4a525e','#8a94a2','#20242c');PG(g,'#8c4c24',[26,4,32,6,30,12,26,10]);R(g,'#c83a2a',6,10,4,3);});
@@ -2249,7 +2256,7 @@ const GUNS={
   12:{clip:0,cost:.4,rsp:[600,40,3],rk:[1.2,.6,.008],cam:[.15,1.2],shk:.06,xh:.05,noise:9},
   13:{clip:0,cost:.3,rsp:[600,40,3],rk:[.8,.5,.006],cam:[.1,1],shk:.05,xh:.04,noise:8}
 };
-const GMZ={6:[56,1],7:[56,2],8:[56,20],9:[56,2],10:[56,4],11:[56,2],12:[56,5],13:[56,4]};
+const GMZ={};for(const k of [6,7,8,9,10,11,12,13])GMZ[k]=MZ[k];
 const GPV=[56,96];
 
 /* =====================================================================
@@ -2260,7 +2267,7 @@ const GPV=[56,96];
    • После заводки пила работает SAW_FUEL секунд — таймер идёт, даже если ты достал другое оружие; потом глохнет и её нужно заводить заново.
    • Заведённая пила режет ближний бой на ЛКМ без патронов.
    ===================================================================== */
-const SAW_K=14,SAW_FUEL=15;
+const SAW_K=14,SAW_FUEL=15,SAW_SPEED=1.15,SAW_DMG=11,SAW_STUN=.55;   // скорость ×1.15, урон за тик 11 (был 8), оглушение при каждом ударе
 const SAW={fuel:0,combo:[0,0,0,2,2,2],prog:0,pull:0,cutT:0,cutting:false,hitT:0,noiseT:0,smokeT:0,fresh:true};
 const isSaw=k=>k===14;
 /* новая комбинация: 2–3 серии кликов одной кнопкой (ЛКМ=0, ПКМ=2), кнопки чередуются, всего 4–7 кликов; не повторяет предыдущую */
@@ -2303,7 +2310,7 @@ function sawStall(wield){
 }
 /* один «зуб» пилы: урон всем в узкой зоне перед игроком (как у ближнего боя, но очередью) */
 function sawCutTick(){
-  const p=P,cs=Math.cos(p.a),sn=Math.sin(p.a),range=1.5,arc=1.05,dmg=8;let any=false;
+  const p=P,cs=Math.cos(p.a),sn=Math.sin(p.a),range=1.5,arc=1.05,dmg=SAW_DMG;let any=false;
   const inZone=(o)=>{
     const dx=o.x-p.x,dy=o.y-p.y,dist=Math.hypot(dx,dy)||.001;
     if(dist-o.r>range)return null;
@@ -2313,7 +2320,8 @@ function sawCutTick(){
   };
   for(const e of enemies){
     if(e.dead)continue;const u=inZone(e);if(!u)continue;
-    damageEnemy(e,dmg*(.9+rnd()*.2),{kb:.05,stun:.14,ux:u[0],uy:u[1]});any=true;
+    damageEnemy(e,dmg*(.9+rnd()*.2),{kb:.08,stun:SAW_STUN,ux:u[0],uy:u[1]});any=true;
+    if(!e.dead&&e.type!=='boss'&&rnd()<.35)addFx(SPARKT,e.x,e.y,.55+rnd()*.3,.35,.25);   // искры оглушения над врагом
     addFx(SPARK,e.x-u[0]*e.r,e.y-u[1]*e.r,.3+rnd()*.3,.2,.2);
     p.hitK=e.dead;p.hitT=.16;if(e.dead)sfx('killmark');
   }
@@ -2345,7 +2353,7 @@ function sawUpdate(dt,held){
   // шум для врагов и дым из глушителя
   if(live&&wield){
     S.noiseT-=dt;if(S.noiseT<=0){S.noiseT=S.cutting?.35:.9;emitNoise(p.x,p.y,S.cutting?15:9);}
-    S.smokeT-=dt;if(S.smokeT<=0&&p.low<.5){S.smokeT=S.cutting?.05:.12;const o=wpose(),X=Math.round((W-112)/2+o.gx),Y=Math.round(WY0+o.gy);jSmoke(X+12,Y+46,1,-10,-22,3,12,.8,.45);}
+    S.smokeT-=dt;if(S.smokeT<=0&&p.low<.5){S.smokeT=S.cutting?.05:.12;const o=wpose(),X=Math.round((W-112)/2+o.gx),Y=Math.round(WY0+o.gy);jSmoke(X+52,Y+22,1,-10,-22,3,12,.8,.45);}
   }
   // звук двигателя (только когда пила в руках)
   if(AC&&!muted){
@@ -2422,7 +2430,6 @@ function sawGlove(g){   // правая рука на задней рукоят�
   for(const y of [70,76,82])R(g,C.g0,66,y,28,1);
   PGO(g,C.g2,[60,64,70,62,72,70,64,74]);
 }
-const WS={bar:part(sawBar),body:part(sawBody),left:part(sawLeft),rear:part(sawRear),glove:part(sawGlove)};
 IS.wp14=mkSpr(34,16,g=>{
   PGO(g,'#aab4c2',[0,5,16,5,16,9,0,9]);R(g,'#101318',0,5,16,1);R(g,'#101318',0,8,16,1);for(let x=1;x<16;x+=3)R(g,'#cfd8e4',x,4,1,1);
   PGO(g,LGx(g,14,32,ORG),[14,2,30,2,33,8,32,14,14,14]);R(g,C.y1,15,3,15,1);CI(g,'#23262c',20,9,2.4);EL(g,'#8a929c',27,9,3,2.4);
@@ -2435,23 +2442,23 @@ function drawSaw(o,X,Y){
   if(o.rot){const px=X+56,py=Y+96;g.translate(px,py);g.rotate(o.rot);g.translate(-px,-py);}
   const put=(s,dx,dy)=>{g.drawImage(s.c,X+Math.round(dx||0),Y+Math.round(dy||0));};
   put(WS.bar);
-  // цепь: зубья бегут вдоль шины; пока двигатель молчит — стоит
-  const ph=run?(gameClock*(d.cut?150:95))%6:0;
-  for(const [x,w] of [[44.6,3.4],[63.6,3.4]])for(let y=44-ph;y>9;y-=6){
-    const yy=Math.round(y);g.fillStyle=OL;g.fillRect(X+x-.5,Y+yy-.5,w+1,3);g.fillStyle='#c4ceda';g.fillRect(X+x,Y+yy,w,2);g.fillStyle='#fff';g.fillRect(X+x,Y+yy,w,1);
+  // цепь: зубья бегут вдоль верхней кромки шины (в перспективе); пока двигатель молчит — стоит
+  const ph=run?(gameClock*(d.cut?60:36))%4:0;
+  for(let z=109-ph;z>58;z-=4){
+    const p=P3(8,-8.5,z),w=Math.max(1.6,F3*1.9/z);
+    g.fillStyle=OL;g.fillRect(Math.round(X+p[0]-w/2-.5),Math.round(Y+p[1]-1),Math.round(w+1),3);g.fillStyle='#c4ceda';g.fillRect(Math.round(X+p[0]-w/2),Math.round(Y+p[1]-.5),Math.round(w),2);
   }
-  if(run&&d.cut){glowAt(g,'o',X+56,Y+4,30,.55);}
+  if(run&&d.cut){const n=P3(8,-11,112);glowAt(g,'o',X+n[0],Y+n[1]+2,26,.55);}
   put(WS.body);
   put(WS.left);
   // стартер: шнур и красная рукоять; во время рывка правая рука отпускает рукоять и тянет шнур
-  const sx=X+89,sy=Y+50,hx=X+96+e*21,hy=Y+54+e*10;
+  const st=P3(15.6,-12.2,36),sx=X+st[0],sy=Y+st[1],hx=sx+9+e*20,hy=sy+6+e*12;
   g.save();g.lineCap='round';
   g.strokeStyle=OL;g.lineWidth=2.4;g.beginPath();g.moveTo(sx,sy);g.lineTo(hx,hy);g.stroke();
   g.strokeStyle='#e8dcc0';g.lineWidth=1.1;g.beginPath();g.moveTo(sx,sy);g.lineTo(hx,hy);g.stroke();
   g.restore();
   if(e>.02){
     put(WS.rear);
-    // кулак на шнуре и рукав, тянущийся из-за кадра
     PGO(g,C.sl0,[hx+4,hy+6,hx+14,hy+3,hx+44,hy+70,hx-6,hy+70]);PG(g,C.sl1,[hx+6,hy+10,hx+12,hy+8,hx+30,hy+50,hx+4,hy+50]);
     PGO(g,C.g1,[hx-5,hy-6,hx+8,hy-7,hx+12,hy+2,hx+8,hy+10,hx-4,hy+9,hx-8,hy+1]);PG(g,C.g2,[hx-3,hy-5,hx+6,hy-6,hx+8,hy-2,hx-4,hy-1]);
     R(g,C.g0,hx-6,hy+2,16,1);R(g,C.g0,hx-5,hy+6,14,1);
@@ -2479,7 +2486,7 @@ Object.assign(PRI,{sawStart:3,sawStall:3});Object.assign(SFXMIN,{sawPull:.05,saw
 WEAPONS.push({name:'БЕНЗОПИЛА «ДРУЖБА»',ammo:-1,melee:true});
 HOLS.push(.24);DRAWT.push(.42);
 SLOTG[9]=[14];SLOTORD.push(14);SLOTKEY.push(9);SLOTTAG.push('ПИЛА');
-GMZ[14]=[56,3];
+GMZ[14]=MZ[14];
 // звуки и события перезарядки для оружия с магазином
 const GREL={
   6:{dur:1.8,ev:[[.12,'revOpen'],[.4,'revEject','eject'],[.9,'revLoad','ins'],[1.42,'revClose','close'],[1.5,'revSpin']]},
@@ -2860,7 +2867,7 @@ GP[6]=(o,d,S)=>{
 GP[7]=(o,d,S)=>{
   const r=S.rl,t=r?r.t:0,dip=r?ss(0,.24,t)-ss(1.25,1.45,t):0;
   o.gx+=3*dip;o.gy+=4*dip;
-  d.open=r?ss(.2,.4,t)-ss(1.04,1.24,t):0;d.hx=null;d.bT=S.bT;d.mz=[S.lastB?65:47,2];
+  d.open=r?ss(.2,.4,t)-ss(1.04,1.24,t):0;d.hx=null;d.bT=S.bT;d.mz=S.lastB?rz2(P3(10.3,-12.6,99)):rz2(P3(5.7,-12.6,99));
   d.sh=r&&d.open>.15&&(t<.36||t>.84);
   if(r&&t>.42&&t<1.18){d.hx=80*(1-ss(.46,.82,t))+80*ss(.92,1.14,t);d.hy=-4*ss(.46,.82,t);d.held=!r.ins;}
 };
@@ -2953,144 +2960,158 @@ function cylDraw(g,cx,cy,ang,live,rx,ry,nch,gren){
   }
   E(g,OL,cx,cy,3.8,3.2);E(g,C.s3,cx,cy,2.9,2.3);E(g,C.s1,cx+.4,cy+.4,1.4,1.1);
 }
+/* задний срез барабана (виден, когда он откинут): R — радиус в пикселях */
+function cylRear(g,cx,cy,ang,live,R,nch){
+  E(g,OL,cx,cy,R+1.2,R+1.2);E(g,C.s1,cx,cy,R,R);E(g,C.s2,cx,cy+.5,R-1.5,R-1.5);
+  const cr=R*.27;
+  for(let i=0;i<nch;i++){
+    const a=ang+i*TAU/nch-Math.PI/2,x=cx+Math.cos(a)*R*.6,y=cy+Math.sin(a)*R*.6;
+    E(g,OL,x,y,cr+.8,cr+.8);E(g,'#080a0e',x,y,cr,cr);
+    if(live&&live[i]){E(g,C2.b1,x,y,cr*.72,cr*.72);E(g,C2.b2,x-.4,y-.4,cr*.35,cr*.35);}
+  }
+  E(g,OL,cx,cy,1.9,1.9);E(g,C.s3,cx,cy,1.2,1.2);
+}
+const cylPh=a=>{const t=(((a/(TAU/6))%1)+1)%1;return Math.min(3,Math.floor(t*4));};
 const DG={};
 /* ---- 6. РЕВОЛЬВЕР ---- */
 DG[6]=(o,d,X,Y,put,g)=>{
   const S=WG.rv,op=d.open;
-  put(S.hand);put(S.frame);
-  const cx=X+56,cy=Y+43;
-  if(op>.02){E(g,OL,cx,cy,19,15.5);E(g,'#0a0d12',cx,cy,18,14.5);E(g,'#171c24',cx,cy+2,14,10);}
-  const ox=Math.round(-30*op),oy=Math.round(14*op);
-  if(op>.05){g.strokeStyle=OL;g.lineWidth=6;g.beginPath();g.moveTo(X+50,Y+54);g.lineTo(cx+ox+2,cy+oy+4);g.stroke();g.strokeStyle=C.s2;g.lineWidth=3.4;g.beginPath();g.moveTo(X+50,Y+54);g.lineTo(cx+ox+2,cy+oy+4);g.stroke();}
-  cylDraw(g,cx+ox,cy+oy,d.cyl,d.live,18,14.5,6,false);
+  put(S.hand);
+  if(op>.04){
+    const c=P3(9,-15.8,40),ox=Math.round(-26*op),oy=Math.round(12*op);
+    put(S.frame);
+    g.strokeStyle=OL;g.lineWidth=5;g.beginPath();g.moveTo(X+c[0]-2,Y+c[1]+3);g.lineTo(X+c[0]+ox,Y+c[1]+oy);g.stroke();
+    g.strokeStyle=C.s2;g.lineWidth=2.4;g.beginPath();g.moveTo(X+c[0]-2,Y+c[1]+3);g.lineTo(X+c[0]+ox,Y+c[1]+oy);g.stroke();
+    put(S.cyl[cylPh(d.cyl)],ox,oy);
+    cylRear(g,X+c[0]+ox,Y+c[1]+oy,d.cyl,d.live,9.5,6);
+  }else{
+    put(S.cyl[cylPh(d.cyl)]);put(S.frame);
+  }
   put(S.ham,0,-Math.round(6*d.hamm));
-  if(d.hx!==null){const a=put(d.held?S.hc:S.he,d.hx,d.hy);}
+  if(d.hx!==null)put(d.held?S.hc:S.he,d.hx,d.hy);
 };
 /* ---- 7. ДВУСТВОЛКА ---- */
 DG[7]=(o,d,X,Y,put,g)=>{
   const S=WG.db,op=d.open;
   put(S.hand);
-  g.save();const px=X+56,py=Y+62;g.translate(px,py+Math.round(op*10));g.scale(1,1-op*.42);g.translate(-px,-py);
+  const hg=P3(8,-13,50);
+  g.save();const px=X+hg[0],py=Y+hg[1];g.translate(px,py+Math.round(op*9));g.scale(1,1-op*.3);g.translate(-px,-py);
   const k0=Math.round(7*Math.exp(-d.bT[0]*14)*(1-ss(0,.18,d.bT[0]))),k1=Math.round(7*Math.exp(-d.bT[1]*14)*(1-ss(0,.18,d.bT[1])));
   put(S.bar,0,Math.max(k0,k1)>0?Math.round((k0+k1)/2):0);
   g.restore();
   put(S.recv);
   if(op>.08){
-    for(const bx of[46,66]){E(g,OL,X+bx,Y+46,7,5);E(g,'#0a0d12',X+bx,Y+46,6,4);E(g,C2.b1,X+bx,Y+46,4.5,3);E(g,'#171c24',X+bx,Y+46,3,2);}
-    if(d.sh){const lift=Math.round(-4*op);for(const bx of[41,61])put(S.shell,bx-0.0,24+lift);}
+    for(const sg of[-1,1]){const c=P3(8+sg*2.3,-12.6,50),x=X+c[0],y=Y+c[1]+2+op*3;E(g,OL,x,y,4.4,3);E(g,'#0a0d12',x,y,3.6,2.4);E(g,C2.b1,x,y,2.6,1.7);E(g,'#171c24',x,y,1.5,1);
+      if(d.sh){E(g,OL,x,y-3-op*3,3,2.2);E(g,C2.rd1,x,y-3-op*3,2.4,1.7);E(g,C2.b1,x,y-3.6-op*3,1.6,1);}}
   }
-  put(S.hl,Math.round(-64*op),Math.round(34*op));
-  if(d.hx!==null){put(S.hs,d.hx-8,d.hy+4);}
+  put(S.hl,Math.round(-52*op),Math.round(30*op));
+  if(d.hx!==null)put(S.hs,d.hx-8,d.hy+4);
 };
-/* ---- 8. МИНИГАН ---- */
-function clusterDraw(g,cx,cy,ang,spin,heat){
-  E(g,OL,cx,cy,25,21.5);E(g,C.s0,cx,cy,23.5,20);E(g,C.s1,cx,cy,21.5,18);
-  const blur=spin>.45?Math.min(3,Math.ceil(spin*3.4)):1,steel=mixC(C.s3,'#ff7a1a',Math.min(1,heat*1.25)),dark=mixC(C.s1,'#a01e08',Math.min(1,heat*1.1));
+/* ---- 8. МИНИГАН (стволы — динамика в перспективе) ---- */
+function clusterDraw(g,X,Y,ang,spin,heat){
+  const cx=5,cy=-14,R=5.4,z0=54,z1=92,N=6;
+  const steel=mixC(C.s3,'#ff7a1a',Math.min(1,heat*1.25)),dark=mixC(C.s1,'#a01e08',Math.min(1,heat*1.1));
+  const ring=(z,rr,w,col)=>{const c=P3(cx,cy,z),r=F3*rr/z;g.strokeStyle=OL;g.lineWidth=w+1.6;g.beginPath();g.arc(X+c[0],Y+c[1],r,0,TAU);g.stroke();g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.arc(X+c[0],Y+c[1],r,0,TAU);g.stroke();};
+  const c0=P3(cx,cy,z0),r0=F3*(R+2.6)/z0;E(g,OL,X+c0[0],Y+c0[1],r0+1,r0+1);E(g,C.s0,X+c0[0],Y+c0[1],r0,r0);
+  const blur=spin>.45?Math.min(3,Math.ceil(spin*3.4)):1;
   for(let j=blur-1;j>=0;j--){
-    const a0=ang-j*.17*spin,al=blur===1?1:(j===0?.9:.38/ j);
-    g.globalAlpha=al*(spin>.8&&j>0?.8:1);
-    for(let i=0;i<6;i++){
-      const a=a0+i*TAU/6,x=cx+Math.cos(a)*14.2,y=cy+Math.sin(a)*12;
-      E(g,OL,x,y,6.2,5.6);E(g,dark,x,y,5.3,4.8);g.fillStyle=steel;g.beginPath();g.ellipse(x,y-.4,4.4,3.6,0,Math.PI*1.05,Math.PI*1.95);g.fill();E(g,'#050608',x,y,2.7,2.4);
+    const a0=ang-j*.17*spin,al=blur===1?1:(j===0?.9:.38/j);g.globalAlpha=al*(spin>.8&&j>0?.8:1);
+    const order=[];for(let i=0;i<N;i++)order.push(a0+i*TAU/N);
+    order.sort((a,b)=>Math.sin(a)-Math.sin(b));
+    for(const a of order){
+      const sa=Math.sin(a),n=P3(cx+Math.cos(a)*R,cy+sa*R,z0),f=P3(cx+Math.cos(a)*R,cy+sa*R,z1);
+      const wn=F3*1.5/z0,wf=F3*1.15/z1,ax=f[0]-n[0],ay=f[1]-n[1],l=Math.hypot(ax,ay)||1,nx=-ay/l,ny=ax/l;
+      const sh=mixC(dark,steel,.35+.65*(sa*.5+.5));
+      g.fillStyle=OL;g.beginPath();g.moveTo(X+n[0]+nx*(wn+.9),Y+n[1]+ny*(wn+.9));g.lineTo(X+f[0]+nx*(wf+.9),Y+f[1]+ny*(wf+.9));g.lineTo(X+f[0]-nx*(wf+.9),Y+f[1]-ny*(wf+.9));g.lineTo(X+n[0]-nx*(wn+.9),Y+n[1]-ny*(wn+.9));g.closePath();g.fill();
+      g.fillStyle=sh;g.beginPath();g.moveTo(X+n[0]+nx*wn,Y+n[1]+ny*wn);g.lineTo(X+f[0]+nx*wf,Y+f[1]+ny*wf);g.lineTo(X+f[0]-nx*wf,Y+f[1]-ny*wf);g.lineTo(X+n[0]-nx*wn,Y+n[1]-ny*wn);g.closePath();g.fill();
+      E(g,OL,X+f[0],Y+f[1],wf+.8,wf+.8);E(g,'#050608',X+f[0],Y+f[1],wf*.6,wf*.6);
     }
   }
   g.globalAlpha=1;
-  if(spin>.55){g.globalAlpha=(spin-.5)*.5;g.strokeStyle=C.s4;g.lineWidth=7;g.beginPath();g.ellipse(cx,cy,14.2,12,0,0,TAU);g.stroke();g.globalAlpha=1;}
-  g.strokeStyle=OL;g.lineWidth=1;g.beginPath();g.ellipse(cx,cy,21.5,18,0,0,TAU);g.stroke();
-  E(g,OL,cx,cy,6.2,5.4);E(g,C.s2,cx,cy,5.2,4.4);E(g,C.s4,cx-.8,cy-.8,2.4,1.8);E(g,C.s0,cx+1,cy+1,1.6,1.2);
-  if(heat>.1)glowAt(g,'o',cx,cy,56+heat*10,heat*.55);
+  ring(66,R+1.6,1.6,C.s2);ring(82,R+1.6,1.6,C.s2);
+  if(spin>.55){g.globalAlpha=(spin-.5)*.4;const c=P3(cx,cy,74),r=F3*R/74;g.strokeStyle=C.s4;g.lineWidth=6;g.beginPath();g.arc(X+c[0],Y+c[1],r,0,TAU);g.stroke();g.globalAlpha=1;}
+  if(heat>.1){const f=P3(cx,cy,z1);glowAt(g,'o',X+f[0],Y+f[1],20+heat*18,heat*.6);}
 }
 DG[8]=(o,d,X,Y,put,g)=>{
   const S=WG.mg;
-  clusterDraw(g,X+56,Y+20,d.ang,d.spin,d.heat);
-  if(d.firing&&d.shotT<.05){glowAt(g,'o',X+56,Y+20,60,.5);}
+  clusterDraw(g,X,Y,d.ang,d.spin,d.heat);
+  if(d.firing&&d.shotT<.05){const f=P3(5,-14,93);glowAt(g,'o',X+f[0],Y+f[1],26,.55);}
   put(S.body);
   // лента патронов от бокса к механизму
-  const ph=(d.ang/TAU)*.9;
-  for(let i=0;i<7;i++){const u=((i/7)+ph)%1,x=X+Math.round(96-26*u),y=Y+Math.round(52-11*Math.sin(u*Math.PI));
-    g.fillStyle=OL;g.fillRect(x-1,y-1,6,4);g.fillStyle=C2.b1;g.fillRect(x,y,4,2);g.fillStyle=C2.b2;g.fillRect(x,y,4,1);g.fillStyle=C2.or1;g.fillRect(x+3,y,1,2);}
+  const ph=(d.ang/TAU)*.9,a=P3(12,-8,36),b=P3(7,-10.5,42);
+  for(let i=0;i<6;i++){const u=((i/6)+ph)%1,x=Math.round(X+a[0]+(b[0]-a[0])*u),y=Math.round(Y+a[1]+(b[1]-a[1])*u-3*Math.sin(u*Math.PI));
+    g.fillStyle=OL;g.fillRect(x-1,y-1,5,4);g.fillStyle=C2.b1;g.fillRect(x,y,3,2);g.fillStyle=C2.b2;g.fillRect(x,y,3,1);}
   put(S.hands);
 };
 /* ---- 9. ГРАНАТОМЁТ ---- */
 DG[9]=(o,d,X,Y,put,g)=>{
-  const S=WG.gl,n=Math.max(0,Math.min(6,Math.floor(P.ammo[3]))),live=[],cyc=Math.round(d.cyl/(TAU/6));
-  put(S.bar);
-  for(let i=0;i<6;i++)live[i]=(((i-cyc)%6+6)%6)<n?1:0;
-  cylDraw(g,X+56,Y+44,d.cyl,live,27,19,6,true);
-  put(S.frame);put(S.hands);
+  const S=WG.gl;
+  put(S.frame);put(S.cyl[cylPh(d.cyl)]);put(S.hands);
 };
 /* ---- 10. ПЛАЗМАГАН ---- */
 function lite(g,pts,w,al,c1,c2,c3){g.save();g.globalCompositeOperation='lighter';g.lineCap='round';g.lineJoin='round';bolt(g,pts[0],pts[1],pts[2],pts[3],pts[4]||5,pts[5]||3,w,al,[c1,c2,c3]);g.restore();}
 DG[10]=(o,d,X,Y,put,g)=>{
   const S=WG.pl,hot=d.heat,pulse=.5+.5*Math.sin(gameClock*6);
-  put(S.hand);
-  put(S.body);
-  // ядро в окне
-  g.save();g.beginPath();g.rect(X+44,Y+36,24,22);g.clip();
-  const flare=d.shotT<.16?1-d.shotT/.16:0,rad=16+pulse*3+flare*10+hot*4;
-  g.fillStyle=mixC('#2a0a5a','#5a1408',hot);g.fillRect(X+44,Y+36,24,22);
-  glowAt(g,hot>.55?'o':'v',X+56,Y+47,rad*2,.9);glowAt(g,'w',X+56,Y+47,rad*.9+flare*8,.75+flare*.25);
-  g.globalCompositeOperation='lighter';g.globalAlpha=.45;g.strokeStyle=hot>.55?'#ffb060':'#e8b8ff';g.lineWidth=1;
-  for(let i=0;i<3;i++){g.beginPath();for(let x=0;x<=24;x+=2){const yy=Y+40+i*7+Math.sin(x*.5+gameClock*(8+i*3))*2.2*(1+flare);x?g.lineTo(X+44+x,yy):g.moveTo(X+44+x,yy);}g.stroke();}
-  g.restore();
-  // искры между зубцами
-  lite(g,[X+42,Y+3,X+70,Y+3,7,4+flare*4],.8,.5+.4*pulse+flare,'#8a30ff','#d890ff','#ffffff');
-  glowAt(g,'v',X+42,Y+2,12+flare*10,.9);glowAt(g,'v',X+70,Y+2,12+flare*10,.9);
-  // вентиляция: щели светятся от нагрева, при сбросе створки раскрываются, идёт пар
+  put(S.prongs);put(S.body);
+  const flare=d.shotT<.16?1-d.shotT/.16:0,core=P3(8,-10.6,42),cx=X+core[0],cy=Y+core[1];
+  const rad=11+pulse*2.5+flare*9+hot*4;
+  glowAt(g,hot>.55?'o':'v',cx,cy,rad*2,.9);glowAt(g,'w',cx,cy,rad*.7+flare*6,.7+flare*.3);
+  const tl=P3(2.8,-12,91.5),tr=P3(13.2,-12,91.5);
+  lite(g,[X+tl[0],Y+tl[1],X+tr[0],Y+tr[1],6,2+flare*3],.8,.5+.4*pulse+flare,'#8a30ff','#d890ff','#ffffff');
+  glowAt(g,'v',X+tl[0],Y+tl[1],9+flare*8,.9);glowAt(g,'v',X+tr[0],Y+tr[1],9+flare*8,.9);
   if(hot>.2){g.save();g.globalAlpha=Math.min(.95,hot);g.globalCompositeOperation='lighter';const vo=Math.round(d.ventOpen*3);put(S.vent,-vo,0);put(S.vent,vo,0);g.restore();}
-  if(d.venting){glowAt(g,'o',X+28,Y+48,30,.5);glowAt(g,'o',X+84,Y+48,30,.5);}
-  // кольцевая волна по зубцам после выстрела
-  if(flare>0){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=flare*.8;g.strokeStyle='#e8b8ff';g.lineWidth=1.5;const yy=Y+30-flare*0;g.beginPath();g.moveTo(X+38,Y+34-(1-flare)*30);g.lineTo(X+74,Y+34-(1-flare)*30);g.stroke();g.restore();}
+  if(d.venting){const a=P3(1.4,-14.6,38),b=P3(14.6,-14.6,38);glowAt(g,'o',X+a[0],Y+a[1],26,.5);glowAt(g,'o',X+b[0],Y+b[1],26,.5);}
+  if(flare>0){const f=flare,a=P3(2.8,-12,60+(1-f)*30),b=P3(13.2,-12,60+(1-f)*30);g.save();g.globalCompositeOperation='lighter';g.globalAlpha=f*.8;g.strokeStyle='#e8b8ff';g.lineWidth=1.5;g.beginPath();g.moveTo(X+a[0],Y+a[1]);g.lineTo(X+b[0],Y+b[1]);g.stroke();g.restore();}
+  put(S.hands);
 };
 /* ---- 11. РЕЛЬСОТРОН ---- */
 DG[11]=(o,d,X,Y,put,g)=>{
-  const S=WG.rl,ch=d.charge,hot=d.heat,pl=Math.round(d.plate*10);
-  put(S.hand);
-  // боковые створки раздвигаются при сбросе тепла
-  g.drawImage(S.plate.c,X+26-pl,Y+34);
-  g.save();g.translate(X+86+pl,Y+34);g.scale(-1,1);g.drawImage(S.plate.c,0,0);g.restore();
+  const S=WG.rl,ch=d.charge,hot=d.heat,pl=Math.round(d.plate*8);
+  put(S.pl,-pl,0);put(S.pr,pl,0);
   const slide=d.shotT<.25?Math.round(5*Math.exp(-d.shotT*16)):0;
   put(S.rails,0,slide);
-  // заряд «бежит» по катушкам от казённика к дулу
-  const ys=[41,30,19,8];
+  const zs=[52,64,76,88];
   for(let i=0;i<4;i++){
     const a=clamp(ch*4.6-i,0,1);if(a<=0)continue;
-    g.save();g.beginPath();g.rect(X+36,Y+ys[i]+slide-1,40,8);g.clip();g.globalAlpha=a*(.75+.25*Math.sin(gameClock*60+i));g.globalCompositeOperation='lighter';put(S.glow,0,slide);g.restore();
-    if(a>.5&&rnd()<.6)lite(g,[X+49,Y+ys[i]+3+slide,X+63,Y+ys[i]+3+slide,5,3],.7,.8,'#2a9bff','#7fe8ff','#ffffff');
+    const yt=P3(8,-8.9,zs[i]+2.3)[1],yb=P3(8,-15.7,zs[i]-2.3)[1];
+    g.save();g.beginPath();g.rect(X,Y+yt+slide-1,112,yb-yt+2);g.clip();g.globalAlpha=a*(.75+.25*Math.sin(gameClock*60+i));g.globalCompositeOperation='lighter';put(S.glow,0,slide);g.restore();
+    if(a>.5&&rnd()<.6){const p=P3(6.6,-10.4,zs[i]),q=P3(9.4,-10.4,zs[i]);lite(g,[X+p[0],Y+p[1]+slide,X+q[0],Y+q[1]+slide,4,2],.7,.8,'#2a9bff','#7fe8ff','#ffffff');}
   }
-  if(ch>.05){glowAt(g,'c',X+56,Y+26+slide,20+ch*40,ch*.7);glowAt(g,'c',X+56,Y+2,14+ch*30,ch*.9);}
-  if(hot>.02){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(.75,hot*.8);g.fillStyle='#ff6a1a';g.fillRect(X+41,Y+slide,8,52);g.fillRect(X+63,Y+slide,8,52);g.globalAlpha=Math.min(.6,hot*.55);g.fillStyle='#ffd070';g.fillRect(X+43,Y+slide,3,52);g.fillRect(X+65,Y+slide,3,52);g.restore();}
+  const mz=P3(8,-12.4,106);
+  if(ch>.05){const c=P3(8,-12.3,70);glowAt(g,'c',X+c[0],Y+c[1]+slide,16+ch*34,ch*.7);glowAt(g,'c',X+mz[0],Y+mz[1],12+ch*26,ch*.9);}
+  if(hot>.02){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(.75,hot*.8);put(S.heat,0,slide);g.restore();}
   put(S.body);
-  if(ch>.3){glowAt(g,'c',X+33,Y+62,10+ch*14,ch*.8);glowAt(g,'c',X+79,Y+62,10+ch*14,ch*.8);}
+  if(ch>.3){const a=P3(.9,-13,36),b=P3(15.1,-13,36);glowAt(g,'c',X+a[0],Y+a[1],8+ch*12,ch*.8);glowAt(g,'c',X+b[0],Y+b[1],8+ch*12,ch*.8);}
+  put(S.hands);
 };
 /* ---- 12. ОГНЕМЁТ ---- */
 DG[12]=(o,d,X,Y,put,g)=>{
   const S=WG.fn,fuel=clamp(P.ammo[4]/200,0,1);
-  put(S.hand);put(S.noz);put(S.body);
-  glass(X+13,Y+33,12,24,fuel,'#ff8a1a','#ffd070');
-  const fl=Math.sin(gameClock*31)*.5+.5;
+  put(S.noz);put(S.body);
+  const a=P3(-5.9,-10,27.9),b=P3(-1.1,-14.8,27.9);
+  glass(Math.round(X+a[0]),Math.round(Y+a[1]),Math.round(b[0]-a[0]),Math.round(b[1]-a[1]),fuel,'#ff8a1a','#ffd070');
+  put(S.hands);
+  const fl=Math.sin(gameClock*31)*.5+.5,m=P3(8,-12.6,90);
   if(d.on){
-    glowAt(g,'o',X+56,Y+2,54+fl*10,.95);glowAt(g,'y',X+56,Y+3,30+fl*8,.95);glowAt(g,'w',X+56,Y+3,14,.9);
+    glowAt(g,'o',X+m[0],Y+m[1],46+fl*10,.95);glowAt(g,'y',X+m[0],Y+m[1]+1,26+fl*8,.95);glowAt(g,'w',X+m[0],Y+m[1]+1,12,.9);
   }else{
-    const x=X+71,y=Y+2;glowAt(g,'o',x,y,12+fl*3,.9);glowAt(g,'y',x,y,6+fl*2,1);
+    const p=P3(12.2,-13.6,89),x=X+p[0],y=Y+p[1];glowAt(g,'o',x,y,10+fl*3,.9);glowAt(g,'y',x,y,5+fl*2,1);
     g.fillStyle='#fff6c0';g.fillRect(Math.round(x-1),Math.round(y-1+fl),2,2);
   }
 };
 /* ---- 13. ТЕСЛА ---- */
 DG[13]=(o,d,X,Y,put,g)=>{
   const S=WG.ts,on=d.on,t=gameClock,pulse=.5+.5*Math.sin(t*9);
-  put(S.hand);put(S.rod);put(S.coils);
-  const ox=X+56,oy=Y+7;
-  // катушки светятся по очереди
-  for(let i=0;i<3;i++){const a=on?.55+.4*Math.sin(t*50+i*2):.12+.1*Math.sin(t*4+i*1.5);glowAt(g,'c',ox,Y+14+i*12,34-i*3,a);}
+  put(S.rod);put(S.coils);
+  const tip=P3(8,-11.5,103),ox=X+tip[0],oy=Y+tip[1];
+  for(let i=0;i<3;i++){const c=P3(8,-11.5,62+i*12),a=on?.55+.4*Math.sin(t*50+i*2):.12+.1*Math.sin(t*4+i*1.5);glowAt(g,'c',X+c[0],Y+c[1],24-i*4,a);}
   put(S.body);
-  // шар-излучатель
-  const r=on?20+rnd()*7:13+pulse*3;
-  glowAt(g,'c',ox,oy,r*2.4,.9);glowAt(g,'w',ox,oy,r*.9,.95);
-  // блуждающие дуги вокруг шара и по катушкам
+  const r=on?15+rnd()*6:9+pulse*2.5;
+  glowAt(g,'c',ox,oy,r*2.2,.9);glowAt(g,'w',ox,oy,r*.8,.95);
   const n=on?4:(rnd()<.35?1:0);
-  for(let i=0;i<n;i++){const a=rnd()*TAU,L=rr(10,22),yy=Y+14+Math.floor(rnd()*3)*12;
-    lite(g,[ox,oy,ox+Math.cos(a)*L*1.2,Math.min(Y+40,oy+Math.abs(Math.sin(a))*L+ (on?6:0)),5,3],.7,on?.9:.55,'#2a9bff','#7fe8ff','#ffffff');}
+  for(let i=0;i<n;i++){const a=rnd()*TAU,L=rr(8,18),c=P3(8,-11.5,62+Math.floor(rnd()*3)*12);
+    lite(g,[ox,oy,Math.max(X+4,Math.min(X+108,ox+Math.cos(a)*L*1.2)),Math.min(Y+40,oy+Math.abs(Math.sin(a))*L+(on?6:0)),5,3],.7,on?.9:.55,'#2a9bff','#7fe8ff','#ffffff');}
+  put(S.hands);
 };
 /* ---- общий ввод ---- */
 function drawGun(o,X,Y){
@@ -3826,7 +3847,7 @@ function render(){
   if(state==='play'||state==='pause'){drawJuiceBack();drawWeapon();drawJuiceFront();}
 }
 /* ---------- HUD ---------- */
-const el={saw:$('sawHud'),rs:$('vRs'),amw:$('vAmW'),rb:$('rbar'),rbf:$('rbF'),xh:$('xh'),hm:$('hm'),hp:$('vHp'),ar:$('vAr'),am:$('vAm'),wn:$('wName'),dash:$('dashF'),kY:$('kY'),kT:$('kT'),kR:$('kR'),obj:$('obj'),fl:$('fl'),fl2:$('fl2'),boss:$('boss'),bossF:$('bossF'),slots:Array.from({length:15},(_,i)=>$('s'+i)),lock:$('lock'),hud:$('hud')};
+const el={saw:$('sawHud'),rs:$('vRs'),amw:$('vAmW'),rb:$('rbar'),rbf:$('rbF'),xh:$('xh'),hm:$('hm'),hp:$('vHp'),ar:$('vAr'),am:$('vAm'),wn:$('wName'),dash:$('dashF'),kY:$('kY'),kT:$('kT'),kR:$('kR'),obj:$('objT'),hpF:$('hpF'),arF:$('arF'),rHp:$('rHp'),dsh:$('dsh'),fl:$('fl'),fl2:$('fl2'),boss:$('boss'),bossF:$('bossF'),slots:Array.from({length:15},(_,i)=>$('s'+i)),lock:$('lock'),hud:$('hud')};
 const hc={};el.pu=$('pu');el.pv=$('pv');
 function setT(k,e,v){if(hc[k]!==v){hc[k]=v;e.textContent=v;}}
 function setC(k,e,v){if(hc[k]!==v){hc[k]=v;e.className=v;}}
@@ -3848,7 +3869,8 @@ function updateHUD(){
     setC('sc'+i,el.slots[i],'slot'+(P.weapons[i]?' own':'')+(isGun(i)?' alt':'')+(P.cur===i?' act':''));
   }
   setC('kY',el.kY,'key y'+(P.keys.y?' on':''));setC('kT',el.kT,'key t'+(P.keys.t?' on':''));setC('kR',el.kR,'key r'+(P.keys.r?' on':''));
-  el.dash.style.width=((1-clamp(P.dashCD/1.5,0,1))*100).toFixed(0)+'%';
+  el.dash.style.width=((1-clamp(P.dashCD/1.5,0,1))*100).toFixed(0)+'%';setC('dsc',el.dsh,P.dashCD<=0?'ready':'');
+  el.hpF.style.width=clamp(P.hp,0,100).toFixed(0)+'%';el.arF.style.width=clamp(P.armor,0,100).toFixed(0)+'%';setC('hpr',el.rHp,'vrow hp'+(P.hp>100?' over':P.hp<=30?' low':''));
   setT('obj',el.obj,LV?LV.obj()+(stats.totalS?'  ·  секреты '+stats.secrets+'/'+stats.totalS:''):'');
   {const pt=[];if(P.quad>0)pt.push('КВАД-УРОН '+Math.ceil(P.quad));if(P.god>0)pt.push('НЕУЯЗВИМОСТЬ '+Math.ceil(P.god));if(P.haste>0)pt.push('ТУРБО '+Math.ceil(P.haste));
    setT('pu',el.pu,pt.join('   '));setC('pv',el.pv,'pv'+(P.god>0?' god':P.quad>0?' quad':P.haste>0?' haste':''));}

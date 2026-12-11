@@ -62,8 +62,8 @@ export function buildL5() {
     loadout: lo([K.pist, K.shot, K.rif, K.rock, K.knife, K.rev, K.dbl, K.mini, K.gren], [70, 24, 90, 8, 0]),
     obj: () => {
       const S = L.switches;
-      if (!Ctx.P.keys.y || !Ctx.P.keys.t) return 'ЦЕЛЬ: рычаги на гранях ядра (мостки над кислотой) открывают лаборатории; нужны жёлтая и бирюзовая карты';
-      return 'ЦЕЛЬ: обе карты у тебя — на восток через жёлтую и бирюзовую двери к выходу';
+      if (!Ctx.P.keys.y || !Ctx.P.keys.t) return 'Рычаги на гранях ядра → карты';
+      return 'Обе карты есть — на восток к выходу';
     },
   });
   return L;
