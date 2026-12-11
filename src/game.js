@@ -3604,7 +3604,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='p
 stage.addEventListener('mousedown',e=>{if(e.button!==0)return;if(state==='play'){mouseDown=true;P.melBuf=.25;if(!locked)requestLock();}});
 addEventListener('mouseup',e=>{if(e.button===0)mouseDown=false;});
 addEventListener('mousemove',e=>{
-  if(locked&&state==='play')P.a+=clamp(e.movementX||0,-250,250)*.0022;
+  // если захват мыши недоступен (например, страница встроена в iframe) — поворот по перетаскиванию с зажатой ЛКМ
+  if(state==='play'&&(locked||mouseDown))P.a+=clamp(e.movementX||0,-250,250)*.0022;
   const r=stage.getBoundingClientRect();mouseNX=(e.clientX-r.left)/r.width;
 });
 stage.addEventListener('contextmenu',e=>e.preventDefault());
