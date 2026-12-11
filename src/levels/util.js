@@ -56,7 +56,7 @@ export function pad(L, x, y, tx, ty, a) {
 }
 export function padArea(L, x1, y1, x2, y2, tx, ty, a) { for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) pad(L, x, y, tx, ty, a); }
 export function extra(L, list) { for (const e of list) L.extra.push(e); }
-export function lo(w, ammo) { const a = new Array(14).fill(0); for (const k of w) a[k] = 1; return { w: a, ammo: ammo || [0, 0, 0, 0, 0] }; }
+export function lo(w, ammo) { const a = new Array(15).fill(0); for (const k of w) a[k] = 1; return { w: a, ammo: ammo || [0, 0, 0, 0, 0] }; }
 export const K = { // оружие по слотам
-  pist: 0, shot: 1, rif: 2, rock: 3, knife: 4, ham: 5, rev: 6, dbl: 7, mini: 8, gren: 9, plas: 10, rail: 11, flame: 12, tesla: 13,
+  pist: 0, shot: 1, rif: 2, rock: 3, knife: 4, ham: 5, rev: 6, dbl: 7, mini: 8, gren: 9, plas: 10, rail: 11, flame: 12, tesla: 13, saw: 14,
 };
