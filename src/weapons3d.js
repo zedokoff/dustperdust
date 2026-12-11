@@ -125,22 +125,24 @@ export default function makeArt(mkSpr) {
     });
   }
   // правая рука (m=1) или левая (m=-1), кулак сверху на рукояти; предплечье уходит вниз к краю кадра
+  // HS — масштаб рук: кисти и рукава уменьшены, чтобы в кадре доминировало оружие, а не перчатки
+  const HS = .78;
   function fist(s, x, y, z, m, k) {
-    k = k || 1; m = m || 1;
-    limb(s, [x + m * 18, y - 20, z - 28], [x + m * 2.4, y - 1.6, z - 5], 7.6, 6.2, 4.8, 4.2, K.slv, true);
-    k *= .86;
+    k = (k || 1) * .86 * HS; m = m || 1;
+    limb(s, [x + m * 16, y - 18, z - 26], [x + m * 2.2, y - 1.5, z - 5], 7.6 * HS, 6.2 * HS, 4.8 * HS, 4.2 * HS, K.slv, true);
     s.box(x, y, z, 6.8 * k, 4.4 * k, 8 * k, K.gl, { top: K.glL });
-    s.box(x - m * 3.7 * k, y - .5, z + 1.6, 2.3, 3, 6.5, K.gl, { top: K.glL });
-    for (let i = 0; i < 4; i++) s.box(x + m * 3.7 * k, y - .7 - i * 1.25 * k, z + 1.2, 1.9, 1.4, 6.2 - i * .5, K.gl, { top: K.glL });
-    s.box(x, y + 2.3 * k, z + 2.5, 5.4 * k, .5, 1, K.glL, { ln: false });
+    s.box(x - m * 3.7 * k, y - .5 * HS, z + 1.6 * HS, 2.3 * HS, 3 * HS, 6.5 * HS, K.gl, { top: K.glL });
+    for (let i = 0; i < 4; i++) s.box(x + m * 3.7 * k, y - (.7 + i * 1.25) * HS * (k / (.86 * HS)), z + 1.2 * HS, 1.9 * HS, 1.4 * HS, (6.2 - i * .5) * HS, K.gl, { top: K.glL });
+    s.box(x, y + 2.3 * k, z + 2.5 * HS, 5.4 * k, .5, 1, K.glL, { ln: false });
   }
   const RH = (s, x, y, z, k) => fist(s, x, y, z, 1, k);
   // левая рука снизу: ладонь под предметом, большой палец слева, пальцы загнуты справа
   function LH(s, x, y, z) {
-    limb(s, [x - 18, y - 21, z - 26], [x - 2.6, y - 4, z - 3], 7.6, 6.2, 4.8, 4.2, K.slv, true);
-    s.box(x, y - 2.6, z, 6.8, 3.2, 8.4, K.gl, { top: K.glL });
-    s.box(x - 3.7, y - .2, z + 1.5, 2.2, 3.6, 6.4, K.gl, { top: K.glL });
-    for (let i = 0; i < 4; i++) s.box(x + 3.7, y - .3, z - 3 + i * 2.2, 1.9, 3.4, 1.9, K.gl, { top: K.glL });
+    const h = HS;
+    limb(s, [x - 16, y - 19, z - 24], [x - 2.4 * h, y - 3.6 * h, z - 3 * h], 7.6 * h, 6.2 * h, 4.8 * h, 4.2 * h, K.slv, true);
+    s.box(x, y - 2.6 * h, z, 6.8 * h, 3.2 * h, 8.4 * h, K.gl, { top: K.glL });
+    s.box(x - 3.7 * h, y - .2 * h, z + 1.5 * h, 2.2 * h, 3.6 * h, 6.4 * h, K.gl, { top: K.glL });
+    for (let i = 0; i < 4; i++) s.box(x + 3.7 * h, y - .3 * h, z + (-3 + i * 2.2) * h, 1.9 * h, 3.4 * h, 1.9 * h, K.gl, { top: K.glL });
   }
   const grip = (s, x, y, z, rake, w, h, l, col) => s.at({ rx: rake || .25, t: [x, y, z] }, () => s.box(0, 0, 0, w || 5, h || 13, l || 7, col || K.bk, { top: '#2e343e' }));
 
@@ -165,7 +167,7 @@ export default function makeArt(mkSpr) {
     s.box(px, -11, 59, 1.1, 1.4, 1, K.teal, { em: 1 });
     s.cyl(px, -13.5, 59.5, 62.5, 1.3, 1.3, K.bk, { c0: '#05070a' });
   };
-  const sideHandCell = (s, lv) => { RH(s, px + 1.5, -13.5, 29.5, .95); if (lv) pstCell(lv)(s); };
+  const sideHandCell = (s, lv) => { fist(s, px - 1.5, -13.5, 29.5, -1, .95); if (lv) pstCell(lv)(s); };   // подаёт патрон левая рука — правая держит рукоять
 
   /* ================= ЭНЕРГО-ВИНТОВКА «ЗАРЯ» ================= */
   const rx0 = 8;
@@ -306,13 +308,21 @@ export default function makeArt(mkSpr) {
     s.box(dbx, -16, 64, 6.8, 3.6, 16, K.wood, { top: K.woodL });
     s.box(dbx, -13, 82, 9, 6, 1.6, K.sd, { m: 1 });
   };
+  // ствольный блок на шарнире (ось X у казённика): a — угол откидывания вниз
+  const DB_STEPS = 9, DB_MAX = .7;
+  const DB_ROLL = -1.5;   // стволы падают вниз и чуть влево — так откинутый блок не прячется за ресивером
+  const dbBarA = a => s => {
+    const pv = [dbx, -12.6, 52], b = a * DB_ROLL, r1 = rot(pv, { rx: a }), r2 = rot(pv, { rz: b });
+    s.at({ rz: b, t: [pv[0] - r2[0], pv[1] - r2[1], pv[2] - r2[2]] }, () =>
+      s.at({ rx: a, t: [pv[0] - r1[0], pv[1] - r1[1], pv[2] - r1[2]] }, () => dbBar(s)));
+  };
   const dbRecv = s => {
     s.box(dbx, -14.5, 42, 8.8, 6.4, 16, K.sd, { m: 1, top: '#5a6678' });
     s.box(dbx, -11.2, 38, 1.2, .6, 6, K.brass, { em: 1 });
     for (let i = 0; i < 3; i++) s.box(dbx - 4.45, -14.5, 36 + i * 3, .2, 3, 1, '#8d9cb0');
   };
   const dbHL = s => LH(s, dbx, -18.4, 62);
-  const dbHs = s => { RH(s, dbx + 1.5, -16, 32, .95); for (const sg of [-1, 1]) s.cyl(dbx + sg * 1.6, -17.2, 30, 36, 1.5, 1.5, K.red, { n: 8, c0: K.brass }); };
+  const dbHs = s => { fist(s, dbx - 1.5, -16, 32, -1, .95); for (const sg of [-1, 1]) s.cyl(dbx + sg * 1.6, -17.2, 30, 36, 1.5, 1.5, K.red, { n: 8, c0: K.brass }); };
 
   /* ================= МИНИГАН «УРАГАН» ================= */
   const mgx = 5, mgy = -14;
@@ -475,13 +485,13 @@ export default function makeArt(mkSpr) {
       hc: W112(s => sideHandCell(s, 4), 180), he: W112(s => sideHandCell(s, 0), 180) },
     sh: { hand: W112(shHand), bar: W112(shBar), recv: W112(shRecv), pump: W112(shPump) },
     rif: { hand: W112(rifHand), barrel: W112(rifBarrelParts), heat: W112(rifBarrelParts, 112, '#ff8a1a'), body: W112(rifBody), cell: cell(rifCell, 3), bolt: W112(rifBolt),
-      hc: W112(s => { RH(s, rx0 + 1.5, -9.5, 44, .95); rifCell(3)(s); }, 180), he: W112(s => RH(s, rx0 + 1.5, -9.5, 44, .95), 180) },
+      hc: W112(s => { fist(s, rx0 - 1.5, -9.5, 44, -1, .95); rifCell(3)(s); }, 180), he: W112(s => fist(s, rx0 - 1.5, -9.5, 44, -1, .95), 180) },
     rk: { inner: W112(rkInner), tip: W112(rkTip), tube: W112(rkTube), hands: W112(rkHands) }
   };
   const WG = {
     rv: { hand: W112(rvHand), frame: W112(rvFrame), ham: W112(rvHam), cyl: [0, 1, 2, 3].map(p => W112(rvCyl(p))),
-      hc: W112(s => { RH(s, rvx + 1.5, -17.5, 32, .95); rvLoader(s); }, 180), he: W112(s => RH(s, rvx + 1.5, -17.5, 32, .95), 180) },
-    db: { hand: W112(shHand), bar: W112(dbBar), recv: W112(dbRecv), hl: W112(dbHL), hs: W112(dbHs, 180) },
+      hc: W112(s => { fist(s, rvx - 1.5, -17.5, 32, -1, .95); rvLoader(s); }, 180), he: W112(s => fist(s, rvx - 1.5, -17.5, 32, -1, .95), 180) },
+    db: { hand: W112(shHand), bar: W112(dbBar), barA: Array.from({ length: DB_STEPS + 1 }, (_, i) => W112(dbBarA(i / DB_STEPS * DB_MAX))), recv: W112(dbRecv), hl: W112(dbHL), hs: W112(dbHs, 180) },
     mg: { body: W112(mgBody), hands: W112(mgHands) },
     gl: { frame: W112(glFrame), cyl: [0, 1, 2, 3].map(p => W112(glCyl(p))), hands: W112(glHands) },
     pl: { prongs: W112(plProngs), body: W112(plBody), vent: W112(plVent, 112, '#ff7a1a'), hands: W112(plHands) },

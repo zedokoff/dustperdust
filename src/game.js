@@ -698,7 +698,7 @@ const MELK={
   4:{idle:[0,0,0],wind:s=>[s*30,-2,s*.95],end:s=>[-s*32,2,-s*1.05],arc:-7},
   5:{idle:[0,0,0],wind:()=>[10,5,-1.07],end:()=>[-10,-2,.43],arc:0}
 };
-const WY0=H-96;
+const WY0=H-96-8;   // оружие приподнято к центру экрана
 const ss=(a,b,t)=>{t=clamp((t-a)/(b-a),0,1);return t*t*(3-2*t);};
 const pts=[],tracers=[];
 const lerp3=(A,B,t)=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t];
@@ -794,7 +794,7 @@ function drawWeapon(){
     put(S.hand);put(S.frame);put(S.slide,0,d.sl);
     if(d.cell)put(S.cell[lvl(d.frac)],d.cell[0],d.cell[1]);
     if(d.old)put(S.cell[lvl(d.oldFrac)],d.old[0],d.old[1]);
-    if(d.handX>=0)put(d.held?S.hc:S.he,d.handX,d.handY);
+    if(d.handX>=0)put(d.held?S.hc:S.he,-d.handX,d.handY);   // подаёт патроны левая рука — приходит слева
   }else if(k===1){
     const S=WP.sh;put(S.hand);put(S.bar);put(S.recv);put(S.pump,0,d.pump);
   }else if(k===2){
@@ -804,7 +804,7 @@ function drawWeapon(){
     put(S.body);put(S.bolt,0,d.sl);
     if(d.cell)put(S.cell[lvl(d.frac)],d.cell[0],d.cell[1]);
     if(d.old)put(S.cell[lvl(d.oldFrac)],d.old[0],d.old[1]);
-    if(d.handX>=0)put(d.held?S.hc:S.he,d.handX,d.handY);
+    if(d.handX>=0)put(d.held?S.hc:S.he,-d.handX,d.handY);   // подаёт патроны левая рука — приходит слева
   }else{
     const S=WP.rk;put(S.tube);put(S.inner);
     if(d.tip<14)put(S.tip,0,Math.round(d.tip*.5));
@@ -2569,9 +2569,9 @@ function gunRelStep(k,S,dt){
       r.ej=true;S.live.fill(0);
       const m=Math.round((W-112)/2)+56,y=WY0+60;
       if(k===6){const n=6;for(let i=0;i<n;i++)gcase(m-26+rr(-4,4),y-6,rr(-70,-10),-rr(30,90),0);}
-      else{const a=P.ammo[1];for(const dx of[-9,9])gcase(m+dx,y-14,dx*rr(2,5)+rr(-12,12),-rr(95,150),1);}
-      if(k===7)jSmoke(m,y-20,3,0,-14,4,12,.6,.5);
-      if(k===7)jSpark(m,y-18,6,70,['#ffd070','#ff8a2a'],.3,120);
+      else{const o=wpose(),bx=Math.round((W-112)/2+o.gx),by=Math.round(WY0+o.gy);for(const sg of[-1,1]){const c=P3(8+sg*2.3,-12.6,52);gcase(bx+c[0],by+c[1]-3,sg*rr(18,46)+rr(-8,8),-rr(110,160),1);}}
+      if(k===7)jSmoke(m+14,y-24,3,0,-14,4,12,.6,.5);
+      if(k===7)jSpark(m+14,y-22,6,70,['#ffd070','#ff8a2a'],.3,120);
     }else if(E[2]==='ins'){
       r.ins=true;const pool=P.ammo[WEAPONS[k].ammo],n=Math.min(GUNS[k].clip,pool);S.clip=n;
       for(let i=0;i<6;i++)S.live[i]=i<n?1:0;
@@ -2866,14 +2866,14 @@ GP[6]=(o,d,S)=>{
   d.hamm=1-ss(.06,.3,S.shotT);d.cyl=S.cylA+(r&&t>1.5?4*Math.PI*(1-Math.pow(1-clamp((t-1.5)/.3,0,1),2)):0);
   d.open=r?ss(.12,.34,t)-ss(1.22,1.45,t):0;d.live=S.live;
   d.hx=null;
-  if(r&&t>.45&&t<1.32){d.hx=80+(-24-80)*ss(.48,.82,t)+(80+24)*ss(1.0,1.28,t);d.hy=11*(ss(.48,.82,t)-ss(1.0,1.28,t));d.held=!r.ins;}
+  if(r&&t>.45&&t<1.32){d.hx=-80+56*ss(.48,.82,t)-56*ss(1.0,1.28,t);d.hy=11*(ss(.48,.82,t)-ss(1.0,1.28,t));d.held=!r.ins;}
 };
 GP[7]=(o,d,S)=>{
   const r=S.rl,t=r?r.t:0,dip=r?ss(0,.24,t)-ss(1.25,1.45,t):0;
   o.gx+=3*dip;o.gy+=4*dip;
-  d.open=r?ss(.2,.4,t)-ss(1.04,1.24,t):0;d.hx=null;d.bT=S.bT;d.mz=S.lastB?rz2(P3(10.3,-12.6,99)):rz2(P3(5.7,-12.6,99));
-  d.sh=r&&d.open>.15&&(t<.36||t>.84);
-  if(r&&t>.42&&t<1.18){d.hx=80*(1-ss(.46,.82,t))+80*ss(.92,1.14,t);d.hy=-4*ss(.46,.82,t);d.held=!r.ins;}
+  d.open=r?ss(.14,.36,t)-ss(1.04,1.26,t):0;d.hx=null;d.bT=S.bT;d.mz=S.lastB?rz2(P3(10.3,-12.6,99)):rz2(P3(5.7,-12.6,99));
+  d.sh=r&&d.open>.15&&(t<.36||t>.84);d.shUp=ss(.2,.36,t)*(t<.36?1:0)+ss(.82,.92,t)*(t>.84?1:0)*0;
+  if(r&&t>.42&&t<1.18){d.hx=-80*(1-ss(.46,.82,t))-80*ss(.92,1.14,t);d.hy=-4*ss(.46,.82,t);d.held=!r.ins;}   // патроны несёт левая рука
 };
 GP[8]=(o,d,S)=>{
   d.ang=S.ang;d.spin=S.spin;d.heat=S.heat;d.firing=S.firing;d.shotT=S.shotT;
@@ -2998,18 +2998,20 @@ DG[6]=(o,d,X,Y,put,g)=>{
 DG[7]=(o,d,X,Y,put,g)=>{
   const S=WG.db,op=d.open;
   put(S.hand);
-  const hg=P3(8,-13,50);
-  g.save();const px=X+hg[0],py=Y+hg[1];g.translate(px,py+Math.round(op*9));g.scale(1,1-op*.3);g.translate(-px,-py);
-  const k0=Math.round(7*Math.exp(-d.bT[0]*14)*(1-ss(0,.18,d.bT[0]))),k1=Math.round(7*Math.exp(-d.bT[1]*14)*(1-ss(0,.18,d.bT[1])));
-  put(S.bar,0,Math.max(k0,k1)>0?Math.round((k0+k1)/2):0);
-  g.restore();
+  // ствольный блок «переламывается» на шарнире у казённика: готовые кадры поворота вниз
+  if(op>.02){
+    put(S.barA[clamp(Math.round(op*(S.barA.length-1)),0,S.barA.length-1)]);
+  }else{
+    const k0=Math.round(7*Math.exp(-d.bT[0]*14)*(1-ss(0,.18,d.bT[0]))),k1=Math.round(7*Math.exp(-d.bT[1]*14)*(1-ss(0,.18,d.bT[1])));
+    put(S.bar,0,Math.max(k0,k1)>0?Math.round((k0+k1)/2):0);
+  }
   put(S.recv);
-  if(op>.08){
-    for(const sg of[-1,1]){const c=P3(8+sg*2.3,-12.6,50),x=X+c[0],y=Y+c[1]+2+op*3;E(g,OL,x,y,4.4,3);E(g,'#0a0d12',x,y,3.6,2.4);E(g,C2.b1,x,y,2.6,1.7);E(g,'#171c24',x,y,1.5,1);
-      if(d.sh){E(g,OL,x,y-3-op*3,3,2.2);E(g,C2.rd1,x,y-3-op*3,2.4,1.7);E(g,C2.b1,x,y-3.6-op*3,1.6,1);}}
+  if(op>.08){   // открытые казённики: гильзы выталкиваются экстракторами вверх
+    for(const sg of[-1,1]){const c=P3(8+sg*2.3,-12.6,52),x=X+c[0],y=Y+c[1]+1;E(g,OL,x,y,4.4,3);E(g,'#0a0d12',x,y,3.6,2.4);E(g,C2.b1,x,y,2.6,1.7);E(g,'#171c24',x,y,1.5,1);
+      if(d.sh){const lift=d.shUp*5;E(g,OL,x,y-3-lift,3,2.2);E(g,C2.rd1,x,y-3-lift,2.4,1.7);E(g,C2.b1,x,y-3.6-lift,1.6,1);}}
   }
   put(S.hl,Math.round(-52*op),Math.round(30*op));
-  if(d.hx!==null)put(S.hs,d.hx-8,d.hy+4);
+  if(d.hx!==null)put(S.hs,d.hx-4,d.hy+4);
 };
 /* ---- 8. МИНИГАН (стволы — динамика в перспективе) ---- */
 function clusterDraw(g,X,Y,ang,spin,heat){
@@ -3210,7 +3212,7 @@ function bfsInto(out,sx,sy,maxd){
 }
 function fieldAt(cx,cy){
   const key=cy*MW+cx;let f=fcache.get(key);if(f)return f;
-  if(fcache.size>=16)fcache.clear();
+  if(fcache.size>=64)fcache.clear();
   f=new Int16Array(MW*MH);bfsInto(f,cx,cy,90);fcache.set(key,f);return f;
 }
 function nextFromField(e,f){
@@ -3226,10 +3228,7 @@ function nextFromField(e,f){
   }
   return bx<0?null:[bx+.5,by+.5];
 }
-function walkTo(e,tx,ty,sp,dt){
-  let vx=tx-e.x,vy=ty-e.y;const l=Math.hypot(vx,vy)||1;vx/=l;vy/=l;
-  const ox=e.x,oy=e.y;enemyMove(e,vx*sp*dt,vy*sp*dt);e.walk+=Math.hypot(e.x-ox,e.y-oy)*1.3;
-}
+function walkTo(e,tx,ty,sp,dt){steerDir(e,tx-e.x,ty-e.y,sp,dt);}
 /* ближайшая проходимая клетка к точке (для неточных «звуковых» целей) */
 function snapWalk(x,y){
   const cx=Math.floor(x),cy=Math.floor(y);
@@ -3243,9 +3242,9 @@ function snapWalk(x,y){
 /* идти к точке по полю расстояний; true — пришёл */
 function goTo(e,tx,ty,sp,dt){
   const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy);
-  if(d<.2)return true;
+  if(d<.3)return true;
   let mx=tx,my=ty;
-  if(!(d<2.2&&hasLOS(e.x,e.y,tx,ty))){const c=nextFromField(e,fieldAt(Math.floor(tx),Math.floor(ty)));if(c){mx=c[0];my=c[1];}}
+  if(!(d<2.2&&wideLOS(e,tx,ty))){const c=nextFromField(e,fieldAt(Math.floor(tx),Math.floor(ty)));if(c){mx=c[0];my=c[1];}}
   walkTo(e,mx,my,sp,dt);e.face=turnTo(e.face,Math.atan2(my-e.y,mx-e.x),6*dt);
   return false;
 }
@@ -3318,11 +3317,115 @@ function shootAng(e,a,speed,dmg,kind,splash,snd){
   sfxAt(snd||e.d.snd||'eshot',e.x,e.y);
 }
 function shootAt(e,speed,dmg,kind,off,splash){
-  const t=e.los?[P.x,P.y]:(e.lk||[P.x,P.y]);   // без прямой видимости целится в последнее известное место, а не в реального игрока
+  let t=e.los?[P.x,P.y]:(e.lk||[P.x,P.y]);   // без прямой видимости целится в последнее известное место, а не в реального игрока
+  if(e.los){   // упреждение: чем выше сложность, тем точнее ведёт движущегося игрока
+    const ft=Math.min(.9,Math.hypot(t[0]-e.x,t[1]-e.y)/(speed*D.projSpd)),kl=.2+.55*D.tact;
+    t=[t[0]+(P.vx||0)*ft*kl,t[1]+(P.vy||0)*ft*kl];
+  }
   const a=Math.atan2(t[1]-e.y,t[0]-e.x)+(off||0)+(Math.random()-.5)*(e.d.aim||.1)*D.aim;
   shootAng(e,a,speed,dmg,kind,splash);
 }
 
+/* =====================================================================
+   ТАКТИЧЕСКИЙ СЛОЙ ИИ: обход стен, расталкивание союзников, «слоты» вокруг игрока (окружение), выход из застревания
+   ===================================================================== */
+const STEER_OFF=[0,.38,-.38,.78,-.78,1.15,-1.15,1.6,-1.6];
+const freeAt=(e,x,y,pad)=>canStand(x,y,e.r+pad,2,e.d.fly);
+/* «широкая» видимость: коридор шириной с тело врага — иначе враг видит игрока за углом, идёт напрямик и упирается в стену */
+function wideLOS(e,tx,ty){
+  const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy);
+  if(d<.01)return true;
+  const nx=-dy/d*e.r*.9,ny=dx/d*e.r*.9;
+  return hasLOS(e.x,e.y,tx,ty)&&hasLOS(e.x+nx,e.y+ny,tx+nx,ty+ny)&&hasLOS(e.x-nx,e.y-ny,tx-nx,ty-ny);
+}
+/* отталкивание от союзников: чем ближе, тем сильнее — не даёт кучковаться */
+function sepVec(e){
+  let sx=0,sy=0;
+  for(const b of enemies){
+    if(b===e||b.dead||!!b.d.fly!==!!e.d.fly)continue;
+    const dx=e.x-b.x,dy=e.y-b.y,rr=e.r+b.r+.7,d2=dx*dx+dy*dy;
+    if(d2>=rr*rr||d2<1e-6)continue;
+    const d=Math.sqrt(d2),w=(rr-d)/rr;sx+=dx/d*w;sy+=dy/d*w;
+  }
+  return[sx,sy];
+}
+/* шаг в желаемую сторону (mx,my): + расталкивание союзников, + выбор из веера курсов того, что не упирается в стену, + детектор застревания */
+function steerDir(e,mx,my,sp,dt){
+  const sv=sepVec(e),ml=Math.hypot(mx,my);
+  if(ml>.001){mx/=ml;my/=ml;}else{
+    if(Math.hypot(sv[0],sv[1])<.12){e.stk=Math.max(0,(e.stk||0)-dt*2);return false;}
+    mx=my=0;sp*=.55;   // стоит на месте — только расходится с соседями
+  }
+  const vx=mx+sv[0]*1.1,vy=my+sv[1]*1.1;
+  if(Math.hypot(vx,vy)<.001)return false;
+  const base=Math.atan2(vy,vx);
+  let best=0,bs=-1e9;
+  for(const off of STEER_OFF){
+    const a=base+off,cx=Math.cos(a),cy=Math.sin(a);
+    let sc=Math.cos(off)*1.4-Math.abs(off)*.05;
+    if(!freeAt(e,e.x+cx*.35,e.y+cy*.35,.02))sc-=4;
+    else if(!freeAt(e,e.x+cx*.8,e.y+cy*.8,.08))sc-=1.6;
+    else if(!freeAt(e,e.x+cx*1.3,e.y+cy*1.3,.1))sc-=.6;
+    if(e.so!==undefined&&Math.abs(off-e.so)<.01)sc+=.25;                // гистерезис — без дёрганья
+    if((e.stk||0)>.35&&off!==0&&Math.sign(off)===e.fl)sc+=.6;            // застрял — обходим в «свою» сторону
+    if(sc>bs){bs=sc;best=off;}
+  }
+  e.so=best;const a=base+best,ox=e.x,oy=e.y;
+  enemyMove(e,Math.cos(a)*sp*dt,Math.sin(a)*sp*dt);
+  const mv=Math.hypot(e.x-ox,e.y-oy);e.walk+=mv*1.3;
+  if(mv<sp*dt*.25){e.stk=(e.stk||0)+dt;if(e.stk>1){e.fl=-e.fl;e.stk=.4;}}else e.stk=Math.max(0,(e.stk||0)-dt*2);
+  return true;
+}
+/* вектор к цели: напрямик, если коридор свободен, иначе — по полю расстояний (огибает углы и стены) */
+function approachDir(e,tx,ty){
+  let gx=tx,gy=ty;
+  if(Math.hypot(tx-e.x,ty-e.y)>.6&&((e.stk||0)>.3||!wideLOS(e,tx,ty))){
+    const c=nextFromField(e,fieldAt(Math.floor(tx),Math.floor(ty)));
+    if(c){gx=c[0];gy=c[1];}
+  }
+  return[gx-e.x,gy-e.y];
+}
+/* слоты окружения: все преследующие враги делят круг вокруг игрока, сохраняя порядок по углу (чтобы не пересекаться) */
+let slotT=0;
+function assignSlots(dt){
+  slotT-=dt;if(slotT>0)return;slotT=.2;
+  const L=[];
+  for(const e of enemies){
+    e.slotA=undefined;
+    if(e.dead||e.state!=='chase'||e.type==='boss'||e.type==='sniper'||e.type==='commander')continue;
+    if(!(e.los||e.seenT<2)||Math.hypot(e.x-P.x,e.y-P.y)>26)continue;
+    e.bA=Math.atan2(e.y-P.y,e.x-P.x);L.push(e);
+  }
+  const n=L.length;if(!n)return;
+  if(n===1){L[0].slotA=L[0].bA;return;}
+  let sx=0,sy=0;for(const e of L){sx+=Math.cos(e.bA);sy+=Math.sin(e.bA);}
+  const c=Math.hypot(sx,sy)<.05?L[0].bA:Math.atan2(sy,sx);
+  L.sort((a,b)=>angDiff(a.bA,c)-angDiff(b.bA,c));
+  const gap=Math.min(TAU/n,1.15);
+  for(let i=0;i<n;i++)L[i].slotA=c+(i-(n-1)/2)*gap;
+}
+/* точка слота на кольце радиуса R вокруг игрока: проходимая и видимая игроку; иначе null (идём прямо на игрока) */
+function slotTarget(e,R){
+  if(e.slotA===undefined)return null;
+  for(const k of[1,.82,.64,.46]){
+    const x=P.x+Math.cos(e.slotA)*R*k,y=P.y+Math.sin(e.slotA)*R*k,cx=Math.floor(x),cy=Math.floor(y);
+    if(!walkCell(cx,cy)||ct[cy*MW+cx]!==0||!canStand(x,y,e.r+.05,2,e.d.fly)||!hasLOS(P.x,P.y,x,y))continue;
+    if(!wideLOS(e,x,y)){   // слишком длинный обход ради слота не делаем
+      const f=fieldAt(cx,cy),v=f[Math.floor(e.y)*MW+Math.floor(e.x)],dd=Math.hypot(x-e.x,y-e.y);
+      if(v>=INF||v>dd*2.2+6)return null;
+    }
+    return[x,y];
+  }
+  return null;
+}
+/* путь к слоту по дуге, а не по хорде: иначе враг на другой стороне кольца пробежит прямо через игрока */
+function slotGo(e,q){
+  const R=Math.hypot(q[0]-P.x,q[1]-P.y),de=Math.hypot(e.x-P.x,e.y-P.y),th=Math.atan2(e.y-P.y,e.x-P.x),dl=angDiff(Math.atan2(q[1]-P.y,q[0]-P.x),th);
+  if(Math.abs(dl)<.5)return q;
+  const a=th+Math.sign(dl)*.5,rw=Math.max(R,de*.85),x=P.x+Math.cos(a)*rw,y=P.y+Math.sin(a)*rw,cx=Math.floor(x),cy=Math.floor(y);
+  if(walkCell(cx,cy)&&ct[cy*MW+cx]===0&&canStand(x,y,e.r+.03,2,e.d.fly)&&hasLOS(P.x,P.y,x,y))return[x,y];
+  return q;
+}
 /* ---- роли ---- */
 // БЕГУН: быстрый, заходит с фланга дугой, перед укусом останавливается и визжит пилами (телеграф), урон — в конце замаха и только при прямой видимости
 function aiRunner(e,dt,dist,ux,uy,sp){
@@ -3332,14 +3435,14 @@ function aiRunner(e,dt,dist,ux,uy,sp){
   }
   if(!e.los){if(e.wind<=0)moveNoLOS(e,dt,sp);return;}
   if(dist>.8){
-    let mx=ux,my=uy;
+    let tx=P.x,ty=P.y,sl=false;
+    if(dist>2.2){const q=slotTarget(e,1.3);if(q){const w=slotGo(e,q);tx=w[0];ty=w[1];sl=true;}}   // каждый бегун заходит со «своей» стороны
+    let[mx,my]=approachDir(e,tx,ty);const l=Math.hypot(mx,my)||1;mx/=l;my/=l;
     if(dist>2.5){
-      const z=Math.sin(e.t*5+e.zig)*.6;mx+=-uy*z;my+=ux*z;
-      const fb=D.tact*.6*e.fl*clamp((dist-3)/6,0,1);mx+=-uy*fb;my+=ux*fb;   // обход с фланга
+      const z=Math.sin(e.t*5+e.zig)*.35,px=-my*z,py=mx*z;mx+=px;my+=py;
+      if(!sl){const fb=D.tact*.6*e.fl*clamp((dist-3)/6,0,1);mx+=-uy*fb;my+=ux*fb;}   // нет слота — обход с фланга
     }
-    const m=Math.hypot(mx,my)||1;mx/=m;my/=m;
-    const k=e.wind>0?.15:(e.atk>0?.3:1),ox=e.x,oy=e.y;
-    enemyMove(e,mx*sp*k*dt,my*sp*k*dt);e.walk+=Math.hypot(e.x-ox,e.y-oy)*1.3;
+    steerDir(e,mx,my,sp*(e.wind>0?.15:(e.atk>0?.3:1)),dt);
   }
   if(dist<1.25&&e.cd<=0&&e.wind<=0){e.wind=tele(.3);e.atk=e.wind+.12;sfxAt('sawRev',e.x,e.y);}
 }
@@ -3348,10 +3451,13 @@ function aiGunner(e,dt,dist,ux,uy,sp){
   if(e.wind>0){e.wind-=dt;if(e.wind<=0){shootAt(e,8.5,9,'bolt',0);e.cd=(1.1+Math.random()*1.0)*D.cd;}}
   if(e.los&&dist<15){
     e.strafeT-=dt;if(e.strafeT<=0){e.strafeT=1+Math.random()*1.6;e.strafe=-e.strafe;}
-    let mx=0,my=0;if(dist<4){mx=-ux;my=-uy;}else if(dist>9){mx=ux;my=uy;}
-    const sk=.7*(1+D.tact*.35);mx+=-uy*e.strafe*sk;my+=ux*e.strafe*sk;
-    const s=sp*(e.wind>0?.15:.8),ox=e.x,oy=e.y;
-    enemyMove(e,mx*s*dt,my*s*dt);e.walk+=Math.hypot(e.x-ox,e.y-oy)*1.3;
+    let mx=0,my=0;const sk=.7*(1+D.tact*.35),q=slotTarget(e,6.4);
+    const dq=q?Math.hypot(q[0]-e.x,q[1]-e.y):0;
+    if(dist<3.8){mx=-ux;my=-uy;}                                   // слишком близко — отходит
+    else if(q&&dq>2){const w=slotGo(e,q);[mx,my]=approachDir(e,w[0],w[1]);const l=Math.hypot(mx,my)||1;mx/=l;my/=l;}   // занимает свою позицию в кольце
+    else if(!q&&dist>9){[mx,my]=approachDir(e,P.x,P.y);const l=Math.hypot(mx,my)||1;mx/=l;my/=l;}
+    const k=(q&&dq>2)||dist<3.8?.3:1;mx+=-uy*e.strafe*sk*k;my+=ux*e.strafe*sk*k;
+    steerDir(e,mx,my,sp*(e.wind>0?.15:.8),dt);
     if(e.cd<=0&&e.wind<=0){e.wind=tele(.4);e.atk=e.wind;sfxAt('gunCharge',e.x,e.y);}
   }else moveNoLOS(e,dt,sp);
 }
@@ -3360,9 +3466,12 @@ function aiDrone(e,dt,dist,ux,uy,sp){
   if(e.wind>0){e.wind-=dt;if(e.wind<=0){e.burst=2;e.burstT=0;e.cd=(2+Math.random()*.8)*D.cd;}}
   if(e.burst>0){e.burstT-=dt;if(e.burstT<=0){shootAt(e,9,6,'bolt',0);e.burst--;e.burstT=.17;e.atk=.16;}}
   if(e.los&&dist<16){
-    let mx=0,my=0;if(dist<3.5){mx=-ux;my=-uy;}else if(dist>6){mx=ux;my=uy;}
+    let mx=0,my=0;const q=slotTarget(e,5),dq=q?Math.hypot(q[0]-e.x,q[1]-e.y):0;
+    if(dist<3.2){mx=-ux;my=-uy;}
+    else if(q&&dq>1.6){const w=slotGo(e,q);[mx,my]=approachDir(e,w[0],w[1]);const l=Math.hypot(mx,my)||1;mx/=l;my/=l;}
+    else if(!q&&dist>6){[mx,my]=approachDir(e,P.x,P.y);const l=Math.hypot(mx,my)||1;mx/=l;my/=l;}
     const s=Math.sin(e.t*1.7+e.zig);mx+=-uy*s*.9;my+=ux*s*.9;
-    enemyMove(e,mx*sp*dt,my*sp*dt);
+    steerDir(e,mx,my,sp,dt);
     if(e.cd<=0&&e.burst<=0&&e.wind<=0){e.wind=tele(.3);e.atk=e.wind;sfxAt('droneCharge',e.x,e.y);}
   }else moveNoLOS(e,dt,sp);
 }
@@ -3388,7 +3497,7 @@ function aiHeavy(e,dt,dist,ux,uy,sp){
   if(!e.los){if(!busy())moveNoLOS(e,dt,sp);return;}
   if(dist<1.8&&e.cd<=0&&!busy()){e.slam=tele(.65);e.atk=e.slam;sfxAt('slamWind',e.x,e.y);}
   else if(dist<14){
-    if(dist>5&&!busy()){const ox=e.x,oy=e.y;enemyMove(e,ux*sp*dt,uy*sp*dt);e.walk+=Math.hypot(e.x-ox,e.y-oy)*1.1;}
+    if(dist>5&&!busy()){const[mx,my]=approachDir(e,P.x,P.y);steerDir(e,mx,my,sp,dt);}
     if(e.cd<=0&&!busy()&&dist>2){e.wind=tele(.7);e.atk=e.wind;sfxAt('rocketWind',e.x,e.y);}
   }else if(!busy())moveNoLOS(e,dt,sp);
 }
@@ -3427,7 +3536,7 @@ function aiSniper(e,dt,dist,ux,uy,sp){
     return;
   }
   if(e.los){
-    if(dist<4.5){const ox=e.x,oy=e.y;enemyMove(e,-ux*sp*dt,-uy*sp*dt);e.walk+=Math.hypot(e.x-ox,e.y-oy)*1.3;}   // не подпускает вплотную
+    if(dist<4.5)steerDir(e,-ux,-uy,sp,dt);   // не подпускает вплотную
     if(e.cd<=0){e.wind=tele(.95);e.atk=e.wind;e.aimA=Math.atan2(uy,ux);sfxAt('snipeLock',e.x,e.y);}
   }else moveNoLOS(e,dt,sp);
 }
@@ -3451,7 +3560,7 @@ function aiCommander(e,dt,dist,ux,uy,sp){
   let mx=0,my=0;if(dist<6){mx=-ux;my=-uy;}else if(dist>11){mx=ux;my=uy;}
   e.strafeT-=dt;if(e.strafeT<=0){e.strafeT=1.2+Math.random()*1.5;e.strafe=-e.strafe;}
   mx+=-uy*e.strafe*.6;my+=ux*e.strafe*.6;
-  const s=sp*(e.wind>0?.2:1);enemyMove(e,mx*s*dt,my*s*dt);
+  const s=sp*(e.wind>0?.2:1);steerDir(e,mx,my,s,dt);
   if(e.rcd<=0&&e.wind<=0&&e.burst<=0){e.wind=tele(.7);e.atk=e.wind;sfxAt('rallyWind',e.x,e.y);}
   else if(e.cd<=0&&e.wind<=0&&e.burst<=0&&dist>3){e.burst=1;e.burstT=tele(.5);e.atk=e.burstT;sfxAt('droneCharge',e.x,e.y);}
 }
@@ -3480,7 +3589,7 @@ function aiBoss(e,dt,dist,ux,uy,sp0){
   e.strafeT-=dt;if(e.strafeT<=0){e.strafeT=1.4+Math.random()*2;e.strafe=-e.strafe;}
   let mx=0,my=0;if(dist>9){mx=ux;my=uy;}else if(dist<5){mx=-ux;my=-uy;}
   mx+=-uy*e.strafe*.8;my+=ux*e.strafe*.8;
-  if(e.los||dist<12){const sp=sp0*(e.ph2?1.5:1),ox=e.x,oy=e.y;enemyMove(e,mx*sp*dt,my*sp*dt);e.walk+=Math.hypot(e.x-ox,e.y-oy)*1.2;}
+  if(e.los||dist<12){steerDir(e,mx,my,sp0*(e.ph2?1.5:1),dt);}
   else moveNoLOS(e,dt,sp0);
   e.sumT-=dt;
   if(e.cd<=0&&e.los&&e.wind<=0){
@@ -3638,6 +3747,7 @@ function update(dt){
     dyingT+=dt;if(dyingT>1.5){state='dead';showScr('scDead');}
   }
   updateDoors(dt);
+  assignSlots(dt);
   for(const e of enemies)updateEnemy(e,dt);
   separateEnemies();
   updateProjs(dt);updateFx(dt);gunWorldUpdate(dt);
