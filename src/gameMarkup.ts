@@ -48,7 +48,7 @@ export const MARKUP = String.raw`<div id="wrap">
   <div class="scr" id="scPause">
     <div class="h2">ПАУЗА</div>
     <div class="ctl">
-      <span><b>W A S D</b> — движение</span><span><b>ЛКМ / Пробел</b> — огонь</span><span><b>1–9 / колесо / Q</b> — оружие (5 нож, 6 молот, 9 бензопила)</span><span><b>E</b> — дверь, рычаг, выход</span>
+      <span><b>W A S D</b> — движение</span><span><b>ЛКМ / Пробел</b> — огонь</span><span><b>1–9 / колесо / Q</b> — оружие (5 нож, 6 топор, 9 бензопила)</span><span><b>E</b> — дверь, рычаг, выход</span>
       <span><b>SHIFT</b> — рывок</span><span><b>← →</b> — поворот</span><span><b>TAB</b> — мини-карта</span><span><b>M</b> — звук вкл/выкл</span><span><b>R</b> — перезарядка</span>
     </div>
     <div class="aud"><button class="btn sm amute">ЗВУК: ВКЛ</button><label>ЭФФЕКТЫ<input type="range" class="avol" min="0" max="100" step="5"></label><button class="btn sm ashk">ТРЯСКА: ВКЛ</button></div>

@@ -1,5 +1,6 @@
 import {LEVELS,Ctx} from './levels/index.js';
 import makeArt,{proj as P3} from './weapons3d.js';
+import {installWeaponSfx} from './weaponSfx.js';
 let booted=false;
 export default function boot(){
 if(booted)return;booted=true;
@@ -473,7 +474,7 @@ const OL='#0a0d12';
 const PGO=(g,c,p)=>{g.lineJoin='miter';g.strokeStyle=OL;g.lineWidth=2;g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath();g.stroke();PG(g,c,p);};
 const OB=(g,x,y,w,h,b,hi,lo)=>{R(g,OL,x-1,y-1,w+2,h+2);BX(g,x,y,w,h,b,hi,lo);};
 const C={s0:'#2c3038',s1:'#4a525e',s2:'#6e7682',s3:'#9aa4b2',s4:'#cfd8e4',t0:'#0e5a5e',t1:'#18a8a0',t2:'#32f0e0',t3:'#bffff8',
-  y0:'#a07a10',y1:'#ffd23a',y2:'#fff2a0',d0:'#7d6238',d1:'#c9a468',d2:'#ead08a',g0:'#5a260e',g1:'#a84a1c',g2:'#d8702e',g3:'#f09a50',sl0:'#26343c',sl1:'#3f5864'};
+  y0:'#a07a10',y1:'#ffd23a',y2:'#fff2a0',d0:'#7d6238',d1:'#c9a468',d2:'#ead08a',g0:'#0c0d10',g1:'#1d1e24',g2:'#3a3c46',g3:'#565966',sl0:'#7a4424',sl1:'#a9693c'};
 const part=(fn,w)=>mkSpr(w||112,96,fn);
 
 /* правая рука с рукавом (общая для пистолета, винтовки, дробовика) */
@@ -691,7 +692,7 @@ const HOLS=[.17,.22,.18,.26,.12,.22],DRAWT=[.2,.3,.22,.34,.15,.34];
 /* ближний бой: фазы замаха (wind), активная (act, урон), восстановление (rec). hf — доля активной фазы, с которой засчитываются попадания */
 const MEL={
   4:{name:'ШОК-НОЖ «ЖАЛО»',wind:.13,act:.11,rec:.3,range:1.35,arc:1.15,dmg:24,kb:.35,stun:.2,hs:.05,hf:.3,noise:3.2,cam:.9,shake:0,barrel:.3,swing:'swingK',hit:'hitK',wall:'wallK',windSnd:'knifeWind'},
-  5:{name:'ГИДРО-МОЛОТ «ТИТАН»',wind:.42,act:.13,rec:.62,range:1.75,arc:1.7,dmg:85,kb:1.0,stun:.55,hs:.11,hf:.7,noise:5.5,cam:3.4,shake:.5,barrel:1,swing:'swingH',hit:'hitH',wall:'wallH',windSnd:'hammerWind'}
+  5:{name:'БОЕВОЙ ТОПОР «ТИТАН»',wind:.42,act:.13,rec:.62,range:1.75,arc:1.7,dmg:85,kb:1.0,stun:.55,hs:.11,hf:.7,noise:5.5,cam:3.4,shake:.5,barrel:1,swing:'swingH',hit:'hitH',wall:'wallH',windSnd:'hammerWind'}
 };
 // ключевые позы руки: [x,y,поворот(рад, по часовой)] относительно базового положения; s = ±1 — сторона замаха
 const MELK={
@@ -727,8 +728,8 @@ function melPose(){
 }
 
 /* поза оружия: покачивание, ход, отдача, перезарядка, смена — считается из состояния P, не из случайных чисел */
-function wpose(){
-  const p=P,k=p.cur,o={gx:0,gy:0,d:{}},d=o.d,idle=1-clamp(p.bobA,0,1),lowE=ss(0,1,p.low);
+function wposeRaw(){
+  const p=P,k=p.cur,o={gx:0,gy:0,rot:0,d:{}},d=o.d,idle=1-clamp(p.bobA,0,1),lowE=ss(0,1,p.low);
   o.gx=Math.sin(p.bobT)*5*p.bobA+Math.sin(gameClock*1.1)*1.1*idle;
   o.gy=Math.abs(Math.cos(p.bobT))*4*p.bobA+Math.sin(gameClock*1.7+.6)*1*idle;
   // рывок: оружие плавно опускается и уходит в сторону; урон: короткий «нырок»
@@ -738,7 +739,7 @@ function wpose(){
   if(isMel(k)){o.mel=melPose();return o;}
   if(isSaw(k))return sawPose(o);
   if(isGun(k)){o.rot=0;return gunPose(o);}
-  o.gy+=p.rec*RK[k][0];o.gx+=p.rec*RK[k][1]*p.rs;
+  o.gy+=p.rec*RK[k][0];o.gx+=p.rec*RK[k][1]*p.rs;o.rot-=p.rec*[.05,.085,.02,.1][k]*p.rs*.35+p.rec*[.05,.085,.02,.1][k]*.65;
   if(p.dry>0)o.gy+=1.5*Math.sin(p.dry/.14*Math.PI);
   const ft=gameClock-p.lastShot,f=ft<0?0:ft<.02?ft/.02:1-ss(.02,.13,ft);
   const rl=p.rl||p.rlG,cy=p.cyc;   // rlG — «замороженная» перезарядка при смене оружия (чтобы рука/ячейка не исчезали рывком)
@@ -748,7 +749,7 @@ function wpose(){
     if(!rl&&p.clip[k]<1)sl=Math.max(sl,c.pull);   // пустой магазин: затвор остаётся отведён назад
     if(rl){
       const t=rl.t,dip=ss(0,c.dip[0],t)-ss(c.dip[1],c.dur,t);
-      o.gx-=4*dip;o.gy+=5*dip;
+      o.gx-=4*dip;o.gy+=5*dip;o.rot-=.14*dip;
       if(t>=c.eject&&!rl.ins)d.cell=null;
       if(t>=c.eject&&t<c.eject+c.fly){const e=(t-c.eject)/c.fly;d.old=[-c.fx*e,-14*e+c.fy*e*e];d.oldFrac=rl.f0;}
       const hx=c.hx*(1-ss(c.handIn[0],c.handIn[1],t))+c.hx*ss(c.handOut[0],c.handOut[1],t);
@@ -765,6 +766,37 @@ function wpose(){
     const have=p.ammo[3]>0;d.tip=have?(cy?16*(1-ss(.2,.62,cy.t)):0):16;
     if(cy){const t=cy.t;o.gy+=3*(ss(.1,.25,t)-ss(.6,.8,t));}
   }
+  return o;
+}
+/* ---- инерция оружия: пружины следуют за поворотом и боковым шагом, а механические события оружия дают толчок ----
+   Каждый звук механики (затвор, магазин, цевьё, смена оружия, удар) одновременно «пинает» оружие — картинка и звук совпадают по времени. */
+const SW={x:0,y:0,r:0,vx:0,vy:0,vr:0,pa:null,px:0,py:0,trs:0};
+const KICKS={
+  cellOut:[-60,-70,-.5],cellIn:[40,120,.7],rackBack:[30,-50,.3],rackFwd:[-20,130,-.5],pumpBack:[-20,-70,.4],pumpFwd:[30,160,-.7],pumpShell:[0,0,0],
+  rocketLoad:[0,-50,.25],rocketLatch:[10,150,-.4],revOpen:[-40,-60,-.7],revEject:[0,-110,.4],revLoad:[20,70,.4],revClose:[30,160,-.8],revSpin:[0,40,.2],
+  dblOpen:[40,-90,.6],dblEject:[0,-80,.2],dblLoad:[-10,70,.2],dblClose:[-30,190,-.9],drumTick:[0,30,.2],gclink:[0,50,.2],
+  holster:[40,200,.9],ready0:[0,70,-.3],ready1:[0,90,-.3],ready2:[0,70,-.3],ready3:[0,110,-.4],ready4:[0,60,-.2],ready5:[0,100,-.3],
+  ready6:[0,70,-.3],ready7:[0,100,-.3],ready8:[0,110,-.3],ready9:[0,110,-.3],ready10:[0,70,-.3],ready11:[0,100,-.3],ready12:[0,80,-.3],ready13:[0,70,-.3],ready14:[0,110,-.4],
+  hitK:[-70,70,-.7],hitH:[0,190,-1.1],wallK:[-40,60,-.5],wallH:[0,170,-.9],empty:[0,40,.15],empty1:[0,60,.2],empty2:[0,40,.15],empty3:[0,80,.2],miniClick:[0,30,.1],
+  sawPull:[40,90,.5],sawStart:[0,120,.5]
+};
+function swKick(n){const k=KICKS[n];if(k){SW.vx+=k[0]*.38;SW.vy+=k[1]*.38;SW.vr+=k[2]*.25;}}
+function swayUpdate(dt){
+  const p=P;if(!(dt>0))return;dt=Math.min(dt,.05);
+  if(SW.pa===null||Math.abs(angDiff(p.a,SW.pa))>1.2||Math.hypot(p.x-SW.px,p.y-SW.py)>1.5){SW.pa=p.a;SW.px=p.x;SW.py=p.y;SW.trs=0;}
+  const c=Math.cos(p.a),sn=Math.sin(p.a),tr=angDiff(p.a,SW.pa)/dt,vx=(p.x-SW.px)/dt,vy=(p.y-SW.py)/dt,lat=-sn*vx+c*vy;
+  SW.pa=p.a;SW.px=p.x;SW.py=p.y;SW.trs+=(tr-SW.trs)*Math.min(1,dt*14);
+  const tx=clamp(-SW.trs*1.5-lat*.9,-9,9),ty=clamp(Math.abs(SW.trs)*.35,0,2.4),tr2=clamp(-tx*.005,-.05,.05);
+  const K=210,Cd=15;
+  SW.vx+=(-K*(SW.x-tx)-Cd*SW.vx)*dt;SW.x=clamp(SW.x+SW.vx*dt,-13,13);
+  SW.vy+=(-K*(SW.y-ty)-Cd*SW.vy)*dt;SW.y=clamp(SW.y+SW.vy*dt,-7,9);
+  SW.vr+=(-K*(SW.r-tr2)-Cd*.8*SW.vr)*dt;SW.r=clamp(SW.r+SW.vr*dt,-.12,.12);
+}
+function wpose(){
+  const o=wposeRaw(),p=P;
+  const lowE=ss(0,1,p.low);
+  o.gx+=SW.x;o.gy+=SW.y;
+  o.rot=(o.rot||0)+SW.r+lowE*.38+Math.sin(p.bobT)*.011*p.bobA;
   return o;
 }
 function muzzleXY(o){const m=WMUZ[P.cur]||WMUZ[0];return [Math.round((W-112)/2+o.gx)+m[0],Math.round(WY0+o.gy)+m[1]];}
@@ -786,6 +818,8 @@ function drawMelee(o,X,Y){
 function drawWeapon(){
   const p=P,k=p.cur,o=wpose(),d=o.d,X=Math.round((W-112)/2+o.gx),Y=Math.round(WY0+o.gy);
   const put=(s,dx,dy)=>{const ax=X+Math.round(dx||0),ay=Y+Math.round(dy||0);cx2.drawImage(s.c,ax-(s.ox||0),ay);return [ax,ay];};
+  const rotOld=!isMel(k)&&!isGun(k)&&!isSaw(k)&&o.rot;
+  if(rotOld){cx2.save();cx2.translate(X+56,Y+96);cx2.rotate(o.rot);cx2.translate(-(X+56),-(Y+96));}
   if(isMel(k)){drawMelee(o,X,Y);}
   else if(isGun(k)){drawGun(o,X,Y);}
   else if(isSaw(k)){drawSaw(o,X,Y);}
@@ -810,6 +844,7 @@ function drawWeapon(){
     if(d.tip<14)put(S.tip,0,Math.round(d.tip*.5));
     put(S.hands);
   }
+  if(rotOld)cx2.restore();
   // трассеры: летят от ствола к точке прицеливания
   for(const t of tracers){
     const h=clamp(t.t/t.life,0,1),h0=Math.max(0,h-.45);
@@ -1064,6 +1099,7 @@ const SFXMIN={hit:.05,hitmark:.06,killmark:.1,empty:.08,empty1:.08,empty2:.08,em
 const PRI={pistol:3,shotgun:3,rifle:3,rocket:3,boom:3,hurt:3,die:3,snipe:3,hitH:3,slam:3,bossroar:3,win:3,casing:1,shellDrop:1,hitmark:1,killmark:1,suspect:1,stomp:1,eshot:2,eshotD:2,metal:1};
 const lastSfx={};
 function sfx(n){
+  if(KICKS[n])swKick(n);
   if(!SFX[n]||!AC||muted)return;
   const now=AC.currentTime,mi=SFXMIN[n];
   if(mi&&now-(lastSfx[n]||-9)<mi)return;
@@ -1140,7 +1176,7 @@ const WEAPONS=[
   {name:'ЭНЕРГО-ВИНТОВКА «ЗАРЯ»',ammo:2,rate:.09,dmg:8,pellets:1,spread:.022,snd:'rifle'},
   {name:'РАКЕТНИЦА «ГРОМ»',ammo:3,rate:.85,dmg:110,pellets:1,spread:0,snd:'rocket'},
   {name:'ШОК-НОЖ «ЖАЛО»',ammo:-1,melee:true},
-  {name:'ГИДРО-МОЛОТ «ТИТАН»',ammo:-1,melee:true}
+  {name:'БОЕВОЙ ТОПОР «ТИТАН»',ammo:-1,melee:true}
 ];
 const NW=15,NR=4;   // всего слотов / дальнобойных (слоты 5–6 — ближний бой, без патронов)
 const NOISE=[11,17,13,19];   // громкость выстрела для врагов: радиус слышимости в клетках пути (до множителя сложности)
@@ -1611,7 +1647,7 @@ function doInsert(r){
   const n=Math.min(CLIP[k]-P.clip[k],P.ammo[WEAPONS[k].ammo]-P.clip[k]);if(n>0)P.clip[k]+=n;
 }
 function updateWeapon(dt){
-  const p=P;
+  const p=P;swayUpdate(dt);
   if(p.cool>0)p.cool-=dt;
   // --- убирание / доставание ---
   if(p.swTo>=0){
@@ -2246,7 +2282,7 @@ HOLS.push(.2,.24,.26,.28,.22,.26,.24,.22);DRAWT.push(.28,.34,.4,.4,.3,.4,.36,.3)
 const SLOTG={1:[0,6],2:[1,7],3:[2,8],4:[3,9],5:[4],6:[5],7:[10,11],8:[12,13]};
 const SLOTORD=[0,6,1,7,2,8,3,9,4,5,10,11,12,13];
 const SLOTKEY=[1,2,3,4,5,6,1,2,3,4,7,7,8,8];
-const SLOTTAG=['','','','','НОЖ','МОЛ','','','','','','','',''];
+const SLOTTAG=['','','','','НОЖ','ТОП','','','','','','','',''];
 const AUTOPRI=[0,2,1,6,10,7,8,3,9,11,13,12];
 /* параметры: clip — магазин; cost — патронов на выстрел; rsp — пружина отдачи [ω², затухание, импульс]; rk — откат [px вверх, px вбок, поворот ствола рад];
    cam — [пик, предел] отдачи камеры; shk — тряска; xh — раскрытие прицела; noise — слышимость для врагов; pz — «удар» зумом */
@@ -2486,6 +2522,8 @@ Object.assign(SFX,{
   ready14(){tone('sine',90,55,.1,.15);noise(.03,.1,3000,1200,'highpass');}
 });
 Object.assign(PRI,{sawStart:3,sawStall:3});Object.assign(SFXMIN,{sawPull:.05,sawFail:.1});
+/* высококачественный синтез звуков оружия (слои: транзиент, треск, тело, удар, гул, модальный металл) */
+installWeaponSfx(SFX,{AC:()=>AC,nb:()=>noiseBuf,muted:()=>muted,vm:()=>vm,pm:()=>pm,out:outTo,end:t=>{if(t>vEnd)vEnd=t;},shotN:()=>shotN},{SFXV,RVT,RVT2,SFXMIN,PRI});
 /* ---- таблицы ---- */
 WEAPONS.push({name:'БЕНЗОПИЛА «ДРУЖБА»',ammo:-1,melee:true});
 HOLS.push(.24);DRAWT.push(.42);
@@ -2524,6 +2562,7 @@ P.gs=[];P.prevW=0;
 const newGS=k=>({clip:GUNS[k].clip?Math.min(GUNS[k].clip,P.ammo[WEAPONS[k].ammo]):0,rl:null,spin:0,ang:0,charge:0,charging:false,fired:false,heat:0,vent:0,alt:0,cyl:0,cylA:0,cylV:0,acc:0,shotT:9,
   live:[1,1,1,1,1,1],on:false,fa:0,ft:0,tt:0,zap:null,bT:[9,9],lastB:0,firing:false,seed:0,t:0,coolT:0,nz:0});
 const gsOf=k=>P.gs[k]||(P.gs[k]=newGS(k));
+if(typeof location!=='undefined'&&location.hash==='#dbg')window.__dbg={P,sfx,switchTo,SFX,get state(){return state;},fill(){for(let k=0;k<15;k++){P.weapons[k]=true;P.found[k]=true;}for(let i=0;i<5;i++)P.ammo[i]=AMMO_MAX[i];fillClips();P.hp=100;P.god=999;}};
 function gunReset(){loopsOff();P.gs=[];jReset();}
 function gunInit(k){P.gs[k]=newGS(k);}
 function take(S,pool,c){S.acc+=c;const n=Math.floor(S.acc);if(n>0){S.acc-=n;P.ammo[pool]=Math.max(0,P.ammo[pool]-n);}}
@@ -3677,7 +3716,7 @@ const ITEMDEF={
   wp1:{use:()=>giveWeapon(1,10,'ДРОБОВИК «ШРАПНЕЛЬ»'),snd:'key',col:'#ffe27a'},
   wp2:{use:()=>giveWeapon(2,50,'ЭНЕРГО-ВИНТОВКА «ЗАРЯ»'),snd:'key',col:'#ffe27a'},
   wp3:{use:()=>giveWeapon(3,6,'РАКЕТНИЦА «ГРОМ»'),snd:'key',col:'#ffe27a'},
-  wp5:{use:()=>{if(P.weapons[5]&&P.found[5])return false;P.weapons[5]=true;P.found[5]=true;equipNew(5);return 'ПОЛУЧЕНО: ГИДРО-МОЛОТ «ТИТАН» (медленный, мощный удар)';},snd:'key',col:'#ffe27a'},
+  wp5:{use:()=>{if(P.weapons[5]&&P.found[5])return false;P.weapons[5]=true;P.found[5]=true;equipNew(5);return 'ПОЛУЧЕНО: БОЕВОЙ ТОПОР «ТИТАН» (медленный, мощный удар)';},snd:'key',col:'#ffe27a'},
   keyY:{use:()=>{P.keys.y=true;return 'Получена жёлтая ключ-карта';},snd:'key',col:'#ffd23a'},
   keyT:{use:()=>{P.keys.t=true;return 'Получена бирюзовая ключ-карта';},snd:'key',col:'#32f0e0'},
   keyR:{use:()=>{P.keys.r=true;return 'Получена красная ключ-карта';},snd:'key',col:'#ff5a5a'}
