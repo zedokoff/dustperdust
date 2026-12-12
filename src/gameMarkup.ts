@@ -5,7 +5,7 @@ export const MARKUP = String.raw`<div id="wrap">
     <div id="pv" class="pv"></div><div id="fl"></div><div id="fl2"></div>
     <div id="msgs"></div>
     <canvas id="mini"></canvas>
-    <div id="boss"><span id="bossLbl">ОПЕРАТОР БАШНИ</span><i><b id="bossF"></b></i></div>
+    <div id="boss"><span id="bossLbl">ОПЕРАТОР БАШНИ</span><i><b id="bossF"></b></i><span id="bossSt"></span></div>
     <div id="lock"></div><div id="xh"></div><div id="hm"><i></i><i></i><i></i><i></i></div>
     <div id="pu"></div>
     <div id="obj"></div>

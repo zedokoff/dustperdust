@@ -55,7 +55,7 @@ export function buildL7() {
   ];
   Object.assign(L, {
     name: 'ЦИТАДЕЛЬ ДИСПЕТЧЕРОВ', startA: -Math.PI / 2, fog: [22, 6, 12], fogK: .07, mus: 2, hpMin: 70,
-    boss: { name: 'СТРАЖ ЦИТАДЕЛИ', hp: .5 }, bossDeadMsg: ' ВЫХОД ОТКРЫТ',
+    boss: { name: 'СТРАЖ ЦИТАДЕЛИ', kind: 'warden' }, bossDeadMsg: ' ВЫХОД ОТКРЫТ',
     loadout: lo([K.pist, K.shot, K.rif, K.rock, K.knife, K.rev, K.dbl, K.mini, K.gren, K.plas, K.rail, K.flame], [90, 36, 120, 12, 80]),
     obj: () => {
       if (Ctx.bossDead()) return 'ЦЕЛЬ: Страж повержен — выход на севере тронного зала';

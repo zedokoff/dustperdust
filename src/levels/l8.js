@@ -44,7 +44,7 @@ export function buildL8() {
   L.triggers = [{ x: 21, y: 16, r: 2, doors: [], msg: 'ОПЕРАТОР ВЫЗВАЛ ПОДКРЕПЛЕНИЕ!', waves: [[['u', 10, 7], ['u', 32, 7], ['g', 10, 17], ['g', 32, 17]]] }];
   Object.assign(L, {
     name: 'РАДИОВЫШКА', startA: 0, fog: [6, 10, 18], fogK: .065, mus: 2, hpMin: 70,
-    boss: { name: 'ОПЕРАТОР БАШНИ', hp: 1 }, bossDeadMsg: ' ВЫХОД НА СЕВЕРЕ ОТКРЫТ',
+    boss: { name: 'ОПЕРАТОР БАШНИ', kind: 'operator' }, bossDeadMsg: ' ВЫХОД НА СЕВЕРЕ ОТКРЫТ',
     loadout: lo([K.pist, K.shot, K.rif, K.rock, K.knife, K.rev, K.dbl, K.mini, K.gren, K.plas, K.rail, K.flame, K.tesla], [100, 40, 140, 16, 100]),
     obj: () => {
       if (Ctx.bossDead()) return 'ЦЕЛЬ: выход открыт — отключи башню на терминале на севере!';

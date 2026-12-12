@@ -37,7 +37,7 @@ export function buildS2() {
   extra(L, [['wp11', 9, 23], ['wp13', 44, 33], ['ammo4', 38, 33]]);
   Object.assign(L, {
     name: 'СЕКРЕТНЫЙ УРОВЕНЬ: КРИСТАЛЬНЫЙ ГРОТ', startA: 0, fog: [40, 14, 80], fogK: .05, mus: 2, hpMin: 100,
-    boss: { name: 'ХРУСТАЛЬНЫЙ СТРАЖ', hp: .6 }, bossDeadMsg: ' ВЫХОД ОТКРЫТ',
+    boss: { name: 'ХРУСТАЛЬНЫЙ СТРАЖ', kind: 'crystal' }, bossDeadMsg: ' ВЫХОД ОТКРЫТ',
     loadout: lo([K.pist, K.shot, K.rif, K.rock, K.knife, K.rev, K.dbl, K.mini, K.gren, K.plas, K.rail, K.flame], [90, 36, 120, 12, 80]),
     obj: () => Ctx.bossDead() ? 'ЦЕЛЬ: Страж повержен — выход в северо-восточном углу грота' : 'ЦЕЛЬ: пробейся на север, в грот, и уничтожь Хрустального Стража',
   });

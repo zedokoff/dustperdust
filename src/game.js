@@ -359,6 +359,50 @@ function drawBoss(g,pose){
   for(const a of [[30,10,24,1],[39,6,36,1],[57,6,60,1],[66,10,72,1]]){g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(a[2],a[3]);g.stroke();}
   R(g,red,47,0,2,4);
 }
+// СТРАЖ ЦИТАДЕЛИ: тяжёлый бронированный колосс с красной бронёй, гидравлическими кулаками и реактивными соплами
+function drawWarden(g,pose){
+  const st='#3b414e',stL='#7a8496',stD='#151921',red='#a3242a',redL='#e8504a',redD='#4a0e12',yel='#ffc21a',org='#ff8a1a';
+  const fl=pose===1?9:5;
+  for(const fx of [34,56,78]){PG(g,'#d8610f',[fx-6,88,fx+6,88,fx,92+fl+8]);PG(g,'#ffe9a0',[fx-3,88,fx+3,88,fx,88+fl]);}
+  PG(g,stD,[28,68,84,68,92,90,20,90]);PG(g,st,[32,71,80,71,86,87,26,87]);
+  for(let i=0;i<7;i++)PG(g,yel,[27+i*8,87,31+i*8,87,34+i*8,81,30+i*8,81]);
+  const ay=pose===2?22:40;
+  BX(g,1,ay,23,34,st,stL,stD);R(g,red,3,ay+7,19,6);R(g,yel,3,ay+17,19,3);
+  BX(g,88,ay,23,34,st,stL,stD);R(g,red,90,ay+7,19,6);R(g,yel,90,ay+17,19,3);
+  BX(g,-1,ay+32,27,22,redD,red,'#1a0405');R(g,'#05060c',4,ay+44,17,4);R(g,pose===2?'#ffffff':org,6,ay+45,13,2);
+  BX(g,86,ay+32,27,22,redD,red,'#1a0405');R(g,'#05060c',91,ay+44,17,4);R(g,pose===2?'#ffffff':org,93,ay+45,13,2);
+  PG(g,stD,[26,26,86,26,98,58,86,76,26,76,14,58]);PG(g,st,[30,30,82,30,92,58,82,72,30,72,20,58]);PG(g,stL,[30,30,82,30,78,35,34,35]);
+  PG(g,redD,[37,38,75,38,71,66,41,66]);PG(g,red,[40,41,72,41,68,63,44,63]);
+  for(let i=0;i<3;i++)PG(g,yel,[45,48+i*5,56,54+i*5,67,48+i*5,67,51+i*5,56,57+i*5,45,51+i*5]);
+  CI(g,'#05060c',56,52,10);CI(g,org,56,52,7.5);CI(g,pose===2?'#ffffff':yel,56,52,pose===2?6.5:4);if(pose===2)CI(g,'#ffffff',56,52,3);
+  BX(g,5,16,31,24,red,redL,redD);BX(g,76,16,31,24,red,redL,redD);
+  for(const sx of [9,18,27])PG(g,stL,[sx,16,sx+4,5,sx+8,16]);
+  for(const sx of [80,89,98])PG(g,stL,[sx,16,sx+4,5,sx+8,16]);
+  R(g,yel,8,28,25,2);R(g,yel,79,28,25,2);
+  BX(g,41,8,30,24,st,stL,stD);PG(g,red,[50,8,56,0,62,8]);
+  R(g,'#05060c',44,16,24,8);R(g,pose===2?'#ffffff':'#ff3a2a',46,18,20,3);R(g,pose===2?'#ffb0a0':'#8a1410',46,21,20,1);
+  R(g,stD,52,26,8,4);
+}
+// ХРУСТАЛЬНЫЙ СТРАЖ: парящее скопление кристаллов вокруг светящегося ядра
+function drawCrystal(g,pose){
+  const v0='#170a38',v1='#4a22a0',v2='#8a5af0',v3='#d4bcff',cy='#38f0e0';
+  const bob=pose===1?3:0;
+  PG(g,v0,[42,70,56,102,70,70]);PG(g,v1,[47,70,56,95,65,70]);PG(g,v2,[52,70,56,88,60,70]);
+  PG(g,v0,[26,62,34,92,46,64]);PG(g,v1,[30,63,34,86,42,65]);
+  PG(g,v0,[66,64,78,92,86,62]);PG(g,v1,[70,65,78,86,82,63]);
+  PG(g,v0,[56,0,86,30,82,70,56,88,30,70,26,30]);
+  PG(g,v1,[56,5,81,31,77,67,56,82,35,67,31,31]);
+  PG(g,v2,[56,5,81,31,56,46]);PG(g,v3,[56,5,68,19,56,28]);
+  PG(g,'#2b1470',[56,46,77,67,56,82]);PG(g,'#6a3ad0',[56,46,35,67,56,82]);
+  PG(g,v0,[31,31,56,46,35,67]);
+  g.strokeStyle=v3;g.lineWidth=1;g.beginPath();g.moveTo(56,5);g.lineTo(56,46);g.moveTo(31,31);g.lineTo(56,46);g.lineTo(81,31);g.moveTo(56,46);g.lineTo(56,82);g.stroke();
+  const L=[[2,18+bob,16,26],[8,44-bob,12,22],[14,64+bob,10,18]];
+  for(const s of L){const x=s[0],y=s[1],w=s[2],h=s[3];PG(g,v0,[x+w/2,y,x+w,y+h*.4,x+w*.8,y+h,x+w*.2,y+h,x,y+h*.4]);PG(g,v2,[x+w/2,y+2,x+w-2,y+h*.4,x+w/2,y+h*.55]);PG(g,v1,[x+w/2,y+h*.55,x+w-2,y+h*.4,x+w*.8-1,y+h-2,x+w*.2+1,y+h-2]);}
+  for(const s of L){const x=111-s[0]-s[2],y=s[1]+(s[1]%2?2:-2),w=s[2],h=s[3];PG(g,v0,[x+w/2,y,x+w,y+h*.4,x+w*.8,y+h,x+w*.2,y+h,x,y+h*.4]);PG(g,v2,[x+w/2,y+2,x+w-2,y+h*.4,x+w/2,y+h*.55]);PG(g,v1,[x+w/2,y+h*.55,x+w-2,y+h*.4,x+w*.8-1,y+h-2,x+w*.2+1,y+h-2]);}
+  CI(g,v0,56,46,16);CI(g,pose===2?'#ffffff':cy,56,46,12);CI(g,'#ffffff',56,46,pose===2?9:4.5);
+  if(pose===2){CI(g,'rgba(56,240,224,.5)',56,46,19);CI(g,'#ffffff',56,46,6);}
+  R(g,pose===2?'#ffffff':'#ff4adf',44,24,6,2);R(g,pose===2?'#ffffff':'#ff4adf',62,24,6,2);
+}
 function deathFrames(b){
   const w=b.w,h=b.h,out=[];
   out.push(mkSpr(w,h,g=>{g.translate(w/2,h);g.rotate(.22);g.drawImage(b.c,-w/2,-h+1);g.setTransform(1,0,0,1,0,0);
@@ -405,6 +449,8 @@ const ES={
   drone:mkEnemySet(40,40,drawDrone),
   heavy:mkEnemySet(56,64,drawHeavy),
   boss:mkEnemySet(96,88,drawBoss),
+  bossW:mkEnemySet(112,104,drawWarden),
+  bossC:mkEnemySet(112,104,drawCrystal),
   sniper:mkEnemySet(40,56,drawSniper),
   commander:mkEnemySet(40,44,drawCommander)
 };
@@ -447,6 +493,8 @@ const SP={
   snipe:glowSpr(18,[[0,'rgba(255,255,255,1)'],[.25,'rgba(255,230,230,1)'],[.6,'rgba(255,60,50,.7)'],[1,'rgba(255,0,0,0)']]),
   pulse:glowSpr(16,[[0,'rgba(255,255,255,1)'],[.3,'rgba(255,120,240,1)'],[.7,'rgba(230,40,200,.55)'],[1,'rgba(200,0,160,0)']])
 };
+const BSHIELD=glowSpr(64,[[0,'rgba(80,170,255,0)'],[.55,'rgba(80,170,255,.07)'],[.84,'rgba(120,210,255,.42)'],[.93,'rgba(215,248,255,.78)'],[1,'rgba(120,210,255,0)']]);
+const BARMOR=glowSpr(64,[[0,'rgba(255,150,40,0)'],[.66,'rgba(255,150,40,.05)'],[.88,'rgba(255,190,70,.42)'],[.95,'rgba(255,230,150,.6)'],[1,'rgba(255,160,40,0)']]);
 const BOOM=[];
 for(let i=0;i<6;i++){const t=i/5;BOOM.push(mkSpr(64,64,(g,w,h)=>{
   const r=15+t*17,a=1-t*.78,gr=g.createRadialGradient(32,32,0,32,32,r);
@@ -1118,7 +1166,7 @@ let state='menu',levelIdx=0,LV=null,MW=0,MH=0,ct,wtex,dgrid,doors=[],ltA,flA,clA
 let enemies=[],items=[],projs=[],fxs=[],blockers=[],barrels=[],switches=[],triggers=[],swAt={},exitIdx=-1,explored,flow,flowCell=-1,flowT=0;
 let stats={kills:0,totalK:0,items:0,totalI:0,secrets:0,totalS:0,time:0};
 let bossDead=false,bossRef=null,snap=null,shake=0,dyingT=0,lastDoorMsg=-9,gameClock=0,fcT=0;
-const P={x:2.5,y:2.5,a:0,vx:0,vy:0,hp:100,armor:0,weapons:[true,false,false,false,true,false,false,false,false,false,false,false,false,false,false],ammo:[50,0,0,0,0],cur:0,swTo:-1,low:0,drawing:false,pendSw:-1,rlG:null,mel:null,msd:1,melBuf:0,cam:0,camV:0,camCap:5,dashV:0,autoT:0,lockT:0,cool:0,flash:0,kick:0,beam:0,
+const P={x:2.5,y:2.5,a:0,vx:0,vy:0,hp:100,armor:0,weapons:[true,false,false,false,true,false,false,false,false,false,false,false,false,false,false],ammo:[50,0,0,0,0],cur:0,swTo:-1,low:0,drawing:false,pendSw:-1,pendEq:-1,fireGrace:0,rlG:null,mel:null,msd:1,melBuf:0,cam:0,camV:0,camCap:5,dashV:0,autoT:0,lockT:0,cool:0,flash:0,kick:0,beam:0,
   keys:{y:false,t:false,r:false},dashT:0,dashCD:0,dx:1,dy:0,inv:0,bobT:0,bobA:0,hurt:0,pick:0,pickCol:'#ffe27a',hurtFace:0,
   clip:[0,0,0,0],rl:null,cyc:null,rec:0,recv:0,rs:1,fv:0,lastShot:-9,heat:0,xh:0,hitT:0,hitK:false,dry:0,dryHeld:false};
 Ctx.P=P;Ctx.bossDead=()=>bossDead;
@@ -1163,17 +1211,18 @@ function loadLevel(i,restore){
       continue;
     }
     if(ch==='p'){start=[cx,cy];continue;}
-    if(ENEMYCH[ch]){const e=mkEnemy(ENEMYCH[ch],cx,cy);enemies.push(e);stats.totalK++;if(ch==='M'){bossRef=e;if(def.boss&&def.boss.hp){e.hp=e.mhp=Math.round(e.hp*def.boss.hp);}}continue;}
+    if(ENEMYCH[ch]){const e=mkEnemy(ENEMYCH[ch],cx,cy);enemies.push(e);stats.totalK++;if(ch==='M'){bossRef=e;initBoss(e,def.boss);}continue;}
     if(ITEMCH[ch]){const type=ITEMCH[ch];items.push({x:cx,y:cy,type,taken:false});if(type.indexOf('key')!==0)stats.totalI++;continue;}
     if(ch==='n'){const b={x:cx,y:cy,hp:12,dead:false,r:.3,barrel:true};barrels.push(b);blockers.push(b);continue;}
     if(ch==='l'){blockers.push({x:cx,y:cy,r:.3,dead:false,pylon:true});continue;}
     ct[idx]=1;wtex[idx]=1;
   }
   fixCells(def);for(const t of(def.tele||[]))teleAt[t.y*MW+t.x]=t;
-  bossName=(def.boss&&def.boss.name)||'ОПЕРАТОР БАШНИ';{const bl=$('bossLbl');if(bl)bl.textContent=bossName;}
+  bossName=(def.boss&&def.boss.name)||(bossRef&&bossRef.bk?bossRef.bk.name:'ОПЕРАТОР БАШНИ');{const bl=$('bossLbl');if(bl)bl.textContent=bossName;}
+  {const bi=$('boss').querySelector('i');bi.querySelectorAll('u').forEach(n=>n.remove());if(bossRef&&bossRef.bk)for(const sg of bossRef.bk.stages)if(sg.to>0){const m=document.createElement('u');m.style.left=(sg.to*100)+'%';bi.appendChild(m);}}
   P.x=start[0];P.y=start[1];P.a=def.startA||0;P.vx=P.vy=0;P.keys={y:false,t:false,r:false};
   gunReset();P.rl=null;P.cyc=null;P.rec=0;P.recv=0;P.dry=0;P.dryHeld=false;P.xh=0;P.hitT=0;P.heat=0;P.lastShot=-9;pts.length=0;tracers.length=0;
-  P.cool=0;P.flash=0;P.kick=0;P.beam=0;P.low=0;P.swTo=-1;P.mel=null;P.rlG=null;P.pendSw=-1;P.cam=0;P.camV=0;P.dashV=0;P.autoT=0;P.lockT=0;P.drawing=false;P.melBuf=0;P.dashT=0;P.dashCD=0;P.inv=0;P.quad=0;P.god=0;P.haste=0;P.teleCD=0;P.hazT=.12;P.hurt=0;P.pick=0;P.hurtFace=0;sawLevelReset();
+  P.cool=0;P.flash=0;P.kick=0;P.beam=0;P.low=0;P.swTo=-1;P.mel=null;P.rlG=null;P.pendSw=-1;P.pendEq=-1;P.fireGrace=0;P.cam=0;P.camV=0;P.dashV=0;P.autoT=0;P.lockT=0;P.drawing=false;P.melBuf=0;P.dashT=0;P.dashCD=0;P.inv=0;P.quad=0;P.god=0;P.haste=0;P.teleCD=0;P.hazT=.12;P.hurt=0;P.pick=0;P.hurtFace=0;sawLevelReset();
   if(restore){P.hp=restore.hp;P.armor=restore.armor;P.weapons=restore.weapons.slice();P.ammo=restore.ammo.slice();P.cur=restore.cur;}
   else{
     for(let k=0;k<NW;k++){if(def.loadout.w[k])P.weapons[k]=true;if(k<NR&&P.weapons[k])P.ammo[k]=Math.max(P.ammo[k],def.loadout.ammo[k]);}
@@ -1390,7 +1439,7 @@ function hurtPlayer(amt,env){
   if(P.hp<=0){P.hp=0;die();}
 }
 function die(){
-  loopsOff();P.rl=null;P.rlG=null;P.cyc=null;P.mel=null;P.pendSw=-1;
+  loopsOff();P.rl=null;P.rlG=null;P.cyc=null;P.mel=null;P.pendSw=-1;P.pendEq=-1;
   state='dying';dyingT=0;sfx('die');mouseDown=false;
   if(document.exitPointerLock)try{document.exitPointerLock();}catch(e){}
 }
@@ -1452,7 +1501,12 @@ function dropItem(x,y,type){items.push({x,y,type,taken:false,drop:true});}
 function damageEnemy(e,amt,opt){
   if(e.dead)return;
   if(P.quad>0)amt*=4;
+  if(e.bm){if(e.state==='idle')wake(e);amt=bossFilter(e,amt);if(amt<=0)return;}   // щит / броня / перегрев
   e.hp-=amt/D.hp;e.pain=.12;
+  if(e.bm){   // порог стадии: здоровье не опускается ниже него, пока не пройдена волна
+    const sg=e.bk.stages[e.bm.st];
+    if(sg.to>0&&e.hp<=sg.to*e.mhp){e.hp=sg.to*e.mhp;bossBeginInter(e);return;}
+  }
   if(e.type==='boss'){if(e.state==='idle')wake(e);}
   else if(e.state!=='chase'){if(e.los||Math.hypot(e.x-P.x,e.y-P.y)<3)spot(e);else hear(e,P.x,P.y,1.2);}
   if(e.hp<=0){killEnemy(e);return;}
@@ -1472,7 +1526,7 @@ function killEnemy(e){
   else if(e.type==='drone'&&Math.random()<.3)dropItem(e.x,e.y,P.weapons[2]?'ammo2':'ammo0');
   else if(e.type==='heavy')dropItem(e.x,e.y,Math.random()<.5?'med':(P.weapons[3]?'ammo3':'ammo1'));
   else if(e.type==='runner'&&Math.random()<.2)dropItem(e.x,e.y,'med');
-  if(e.type==='boss'){e.fxT=0;$('boss').style.display='none';}
+  if(e.type==='boss'){e.fxT=0;$('boss').style.display='none';for(const q of enemies)if(q.minion&&!q.dead)damageEnemy(q,99999,{quiet:1});projs=projs.filter(q=>q.own);}
 }
 
 /* ---------- игрок: движение, оружие ---------- */
@@ -1513,6 +1567,7 @@ function tryDash(){
 function fillClips(){for(let k=0;k<NR;k++)P.clip[k]=(CLIP[k]&&P.weapons[k])?Math.min(CLIP[k],P.ammo[WEAPONS[k].ammo]):0;}
 function switchTo(k){
   const p=P;if(k<0||k>=NW||!p.weapons[k])return;
+  p.pendEq=-1;
   if(p.swTo>=0){                       // оружие уже убирается
     if(k===p.swTo)return;
     if(k===p.cur){                      // передумали: оружие плавно поднимается обратно, прерванная перезарядка продолжается с того же места
@@ -1526,6 +1581,7 @@ function switchTo(k){
   p.swTo=k;p.pendSw=-1;p.drawing=false;sfx('holster');
 }
 function autoSwitch(){
+  if(P.pendEq>=0&&P.weapons[P.pendEq]&&P.pendEq!==P.cur){switchTo(P.pendEq);return;}
   for(const k of AUTOPRI)if(P.weapons[k]&&k!==P.cur&&!outOfAmmo(k)){switchTo(k);return;}
   if(!isMel(P.cur)&&P.weapons[4]&&P.swTo<0)switchTo(4);   // патронов нет совсем — достаём нож
 }
@@ -1584,6 +1640,7 @@ function updateWeapon(dt){
   if(p.mel)updateMelee(dt);
   updatePts(dt);
   const held=mouseDown||keys.Space;
+  flushPendEq(dt,held);
   if(isGun(p.cur))gunUpdate(dt,held);
   else if(isSaw(p.cur))sawUpdate(dt,held);
   else if(held||(p.melBuf>0&&isMel(p.cur)))tryFire();else p.dryHeld=false;
@@ -2812,6 +2869,7 @@ function updateProjs(dt){
     if(q.gren){updateGren(q,dt);if(q.dead)projs.splice(i,1);continue;}
     if(q.fire){updateFire(q,dt);if(q.dead)projs.splice(i,1);continue;}
     projTrail(q,dt);
+    if(q.home&&!q.own){const sp=Math.hypot(q.vx,q.vy),na=turnTo(Math.atan2(q.vy,q.vx),Math.atan2(P.y-q.y,P.x-q.x),q.home*dt);q.vx=Math.cos(na)*sp;q.vy=Math.sin(na)*sp;}   // самонаводящийся шар
     const steps=Math.max(1,Math.ceil(Math.hypot(q.vx,q.vy)*dt/.18)),sdt=dt/steps;let dead=false;
     for(let s=0;s<steps&&!dead;s++){
       q.x+=q.vx*sdt;q.y+=q.vy*sdt;q.life-=sdt;
@@ -3106,40 +3164,290 @@ function aiCommander(e,dt,dist,ux,uy,sp){
   if(e.rcd<=0&&e.wind<=0&&e.burst<=0){e.wind=tele(.7);e.atk=e.wind;sfxAt('rallyWind',e.x,e.y);}
   else if(e.cd<=0&&e.wind<=0&&e.burst<=0&&dist>3){e.burst=1;e.burstT=tele(.5);e.atk=e.burstT;sfxAt('droneCharge',e.x,e.y);}
 }
-// БОСС: каждая атака — с телеграфом (заряд, свечение ядра)
-function bossFire(e){
-  if(e.pat==='sum'){
-    e.sumT=11;msg('Босс вызывает дронов!');
-    for(let k=0;k<2;k++){
-      const a=Math.random()*TAU,sx=e.x+Math.cos(a)*1.6,sy=e.y+Math.sin(a)*1.6;
-      if(canStand(sx,sy,.3,0,true)&&Math.hypot(sx-P.x,sy-P.y)>1.6){const q=mkEnemy('drone',sx,sy);q.state='chase';q.lk=[P.x,P.y];q.react=.4;enemies.push(q);stats.totalK++;spawnBoom(sx,sy,.3,.6);}
+/* =====================================================================
+   БОССЫ — большие, очень живучие, многостадийные
+   Бой состоит из стадий атаки. Когда здоровье босса падает до порога стадии (метки на полосе здоровья), он включает ЩИТ (неуязвим),
+   отходит в центр арены и выпускает волну подкрепления. Пока волна не уничтожена, урон не проходит. Щит рушится — босс оглушён,
+   на арене появляются припасы, затем начинается следующая стадия с новым набором атак.
+   Внутри стадий — оборона: БРОНЯ (урон почти не проходит, босс идёт напролом) → ПЕРЕГРЕВ (броня открыта, урон ×1.6).
+   Режимы (e.bm.mode): atk — атака · arm — броня · vent — перегрев · roar — рёв перед щитом · inter — щит и волна · stun — щит разбит.
+   ===================================================================== */
+const BARM_W={every:15,dur:7,vent:3.4,cd:.5,pats:['charge'],name:'ТАРАННАЯ БРОНЯ'};
+const BARM_C={every:14,dur:6.5,vent:3.4,cd:.55,pats:['blink','orbs'],name:'КРИСТАЛЬНЫЙ ПОКРОВ'};
+const BARM_O={every:14,dur:7,vent:3.4,cd:.6,pats:['spiral','ring'],name:'РЕЖИМ ОБОРОНЫ'};
+const BOSSK={
+  warden:{name:'СТРАЖ ЦИТАДЕЛИ',skin:'bossW',hp:8000,sc:1.9,r:.95,spd:1.3,range:[3,6.5],stages:[
+    {to:.76,pats:['fan','charge','quake'],cd:1.5,wave:[['r',4],['g',3]]},
+    {to:.52,pats:['fan','charge','quake','rockets'],cd:1.3,armor:BARM_W,wave:[['j',1],['g',3],['q',2],['u',1]]},
+    {to:.28,pats:['fan','charge','quake','rockets','ring','orbs'],cd:1.15,spd:1.1,armor:BARM_W,wave:[['j',2],['r',4],['f',3],['u',1]]},
+    {to:0,enrage:1,pats:['fan','charge','quake','rockets','ring','sweep','spiral'],cd:.85,spd:1.15,armor:Object.assign({},BARM_W,{every:12})}
+  ]},
+  crystal:{name:'ХРУСТАЛЬНЫЙ СТРАЖ',skin:'bossC',hp:9500,sc:2,r:.95,spd:1.5,range:[6.5,11],stages:[
+    {to:.78,pats:['fan','orbs','blink'],cd:1.5,wave:[['f',5],['u',1]]},
+    {to:.54,pats:['fan','orbs','blink','ring','spiral'],cd:1.3,armor:BARM_C,wave:[['q',3],['g',3],['f',2]]},
+    {to:.3,pats:['orbs','blink','ring','spiral','sweep','quake'],cd:1.1,spd:1.1,armor:BARM_C,wave:[['u',2],['f',4],['q',2],['r',3]]},
+    {to:0,enrage:1,pats:['fan','orbs','blink','ring','spiral','sweep','quake'],cd:.85,spd:1.2,armor:Object.assign({},BARM_C,{every:12})}
+  ]},
+  operator:{name:'ОПЕРАТОР БАШНИ',skin:'boss',hp:13000,sc:2.1,r:1,spd:1.4,range:[5,9.5],stages:[
+    {to:.82,pats:['fan','ring','rockets'],cd:1.5,wave:[['r',4],['g',3],['f',2]]},
+    {to:.62,pats:['fan','ring','rockets','charge','spiral','sum'],cd:1.3,armor:BARM_O,wave:[['u',2],['q',2],['g',4]]},
+    {to:.42,pats:['fan','ring','rockets','charge','quake','orbs','sweep','sum'],cd:1.15,spd:1.08,armor:BARM_O,wave:[['j',2],['f',4],['u',1],['r',3]]},
+    {to:.2,pats:['fan','ring','rockets','charge','quake','orbs','sweep','spiral','blink'],cd:1,spd:1.12,armor:BARM_O,wave:[['j',2],['q',3],['u',2],['r',4],['f',3]]},
+    {to:0,enrage:1,pats:['fan','ring','rockets','charge','quake','orbs','sweep','spiral','blink','sum'],cd:.75,spd:1.22,armor:Object.assign({},BARM_O,{every:11})}
+  ]}
+};
+function initBoss(e,cfg){
+  const K=BOSSK[(cfg&&cfg.kind)||'operator']||BOSSK.operator;
+  e.bk=K;e.skin=K.skin;
+  e.d=Object.assign({},ET.boss,{sc:K.sc,r:K.r,spd:K.spd,hp:K.hp});
+  e.r=K.r;e.hp=e.mhp=K.hp;e.hx=e.x;e.hy=e.y;
+  e.bm={st:0,mode:'atk',mt:0,act:null,last:'',armT:K.stages[0].armor?K.stages[0].armor.every*.55:999,q:[],wave:[],pt:0,wchk:0,hitT:0,fxT:0,hfx:0,enr:false,acc:0,armCD:0};
+}
+/* случайная проходимая точка арены: o.cx/cy — центр поиска (по умолчанию «дом» босса), rmin/rmax, minP — мин. расстояние до игрока, los — видимость из центра */
+function bossRand(e,o){
+  const cx0=o.cx===undefined?e.hx:o.cx,cy0=o.cy===undefined?e.hy:o.cy,fld=fieldAt(Math.floor(e.hx),Math.floor(e.hy)),rad=o.r||.5;
+  for(let n=0;n<90;n++){
+    const a=Math.random()*TAU,r=o.rmin+Math.random()*(o.rmax-o.rmin),x=cx0+Math.cos(a)*r*(o.wide||1),y=cy0+Math.sin(a)*r;
+    const cx=Math.floor(x),cy=Math.floor(y);if(cx<1||cy<1||cx>=MW-1||cy>=MH-1)continue;
+    const i=cy*MW+cx;if(ct[i]!==0||HAZ[flA[i]]||fld[i]>=30||!canStand(x,y,rad,0,o.fly))continue;
+    if(Math.hypot(x-P.x,y-P.y)<(o.minP||0))continue;
+    if(o.los&&!hasLOS(cx0,cy0,x,y))continue;
+    if(o.sep&&o.taken&&o.taken.some(q=>Math.hypot(q[0]-x,q[1]-y)<o.sep))continue;
+    return[x,y];
+  }
+  return null;
+}
+function bossShoot(e,a,speed,dmg,kind,splash,life){
+  speed*=D.projSpd;const o=e.r+.2;
+  const q={x:e.x+Math.cos(a)*o,y:e.y+Math.sin(a)*o,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,own:0,kind,dmg,r:splash?.15:.11,life:life||6,splash:splash||0,h:splash?.42:.4};
+  projs.push(q);return q;
+}
+function bossNova(e,n,spd){
+  for(let k=0;k<n;k++)bossShoot(e,k/n*TAU+e.t,spd,8,'plasma');
+  sfxAt('eshotB',e.x,e.y);shake=Math.max(shake,.5);
+}
+/* подкрепление: список [символ, число]; точки — по арене, не вплотную к игроку, видимые из центра арены */
+function bossSpawnWave(e){
+  const st=e.bk.stages[e.bm.st],list=[],taken=[];
+  const mult=D.id==='easy'?.75:D.id==='hard'?1.15:D.id==='nightmare'?1.3:1;
+  for(const [ch,n0] of st.wave){
+    const n=Math.max(1,Math.round(n0*mult)),type=ENEMYCH[ch],fly=!!ET[type].fly;
+    for(let i=0;i<n;i++){
+      const pos=bossRand(e,{rmin:3,rmax:12,wide:1.5,minP:5,los:true,r:.5,fly,sep:1.2,taken})||bossRand(e,{rmin:2,rmax:12,wide:1.5,minP:3,r:.5,fly});
+      if(!pos)continue;taken.push(pos);
+      const q=mkEnemy(type,pos[0],pos[1]);q.minion=true;enemies.push(q);stats.totalK++;list.push(q);
+      addFx(SPARKT,q.x,q.y,.5,1.3,.55);spawnBoom(q.x,q.y,.3,.55);spot(q);q.react=tele(.5)+i*.07;
     }
-    e.cd=1.3*D.cd;
-  }else if(e.pat==='ring'){
-    for(let k=0;k<16;k++){const a=k/16*TAU+e.t,v=4.6*D.projSpd;projs.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,own:0,kind:'plasma',dmg:9,r:.1,life:6,splash:0});}
-    sfxAt('eshotB',e.x,e.y);e.cd=1.5*D.cd;
-  }else{
-    const n=e.ph2?7:5,sp=e.ph2?.62:.5;
-    for(let k=0;k<n;k++)shootAt(e,6.6,11,'plasma',(k-(n-1)/2)*(sp/(n-1)));
-    e.cd=(e.ph2?1.3:1.9)*D.cd;
+  }
+  e.bm.wave=list;sfx('tele');
+}
+function bossSummon(e,ch,n){
+  if(enemies.filter(q=>q.minion&&!q.dead).length>=7)return;
+  for(let k=0;k<n;k++){
+    const pos=bossRand(e,{cx:e.x,cy:e.y,rmin:1.8,rmax:3.6,r:.3,fly:true,minP:1.6});if(!pos)continue;
+    const q=mkEnemy(ENEMYCH[ch],pos[0],pos[1]);q.minion=true;q.state='chase';q.lk=[P.x,P.y];q.react=.5;q.aw=1;enemies.push(q);stats.totalK++;spawnBoom(pos[0],pos[1],.3,.6);
   }
 }
-function aiBoss(e,dt,dist,ux,uy,sp0){
-  const d=e.d,frac=e.hp/e.mhp;
-  if(frac<.5&&!e.ph2){e.ph2=true;msg(bossName+' ПЕРЕГРУЖЕН — ОСТОРОЖНО!');sfx('bossroar');e.cd=.6;}
-  if(e.wind>0){e.wind-=dt;e.atk=Math.max(e.atk,.1);if(e.wind<=0)bossFire(e);}
+/* припасы между стадиями: рюкзак (полный боезапас), аптечки, броня */
+function bossDrops(e){
+  const taken=[],put=(t)=>{const p=bossRand(e,{rmin:2,rmax:11,wide:1.5,minP:1.5,r:.3,sep:1.6,taken});if(p){taken.push(p);items.push({x:p[0],y:p[1],type:t,taken:false,drop:true});addFx(SPARKT,p[0],p[1],.3,.7,.5);}};
+  put('pack');put('med');put('med');put('armor');put('armor');
+  const own=new Set();for(let k=0;k<NW;k++)if(P.weapons[k]&&WEAPONS[k]&&WEAPONS[k].ammo>=0)own.add(WEAPONS[k].ammo);
+  for(const a of own)if(a!==4||P.weapons[12]){put('ammo'+a);put('ammo'+a);}
+  msg('Припасы сброшены на арену!');
+}
+function bossBeginInter(e){
+  const b=e.bm;b.acc=0;b.mode='roar';b.mt=1.6;b.act=null;e.wind=0;e.atk=1.6;e.cd=2;b.hitT=.3;
+  sfx('bossroar');shake=Math.max(shake,.9);spawnBoom(e.x,e.y,.8,1.6);
+  msg(bossName+': ЩИТ АКТИВИРОВАН — уничтожь подкрепление!');
+}
+function bossEndInter(e){
+  const b=e.bm,K=e.bk;b.st++;b.armCD=0;b.mode='stun';b.mt=3.2;b.wave=[];e.cd=1;
+  const st=K.stages[b.st];b.armT=st.armor?st.armor.every*.6:999;
+  sfx('boom');sfx('win');shake=Math.max(shake,1);
+  for(let i=0;i<5;i++)spawnBoom(e.x+(Math.random()-.5)*1.6,e.y+(Math.random()-.5)*1.6,.2+Math.random()*.9,.7+Math.random()*.6);
+  msg('ЩИТ РАЗРУШЕН! '+bossName+' оглушён — бей!');bossDrops(e);
+}
+function bossVent(e,t,why){
+  const b=e.bm;b.armCD=7;b.mode='vent';b.mt=t;b.act=null;e.atk=0;e.cd=.8;sfxAt('slam',e.x,e.y);shake=Math.max(shake,.5);
+  if(why)msg(why);
+}
+/* фильтр входящего урона по режиму босса */
+function bossFilter(e,amt){
+  const b=e.bm;
+  if(b.mode==='roar'||b.mode==='inter'||b.mode==='arm'){
+    b.hitT=.14;
+    if(gameClock-b.hfx>.12){b.hfx=gameClock;sfxAt('metal',e.x,e.y);addFx(b.mode==='arm'?SPARK:SPARKT,e.x+(Math.random()-.5)*e.r*1.6,e.y+(Math.random()-.5)*e.r*1.6,.4+Math.random()*1.2,.3,.25);}
+    return b.mode==='arm'?amt*.12:0;
+  }
+  if(b.mode==='vent'||b.mode==='stun')return amt*1.6;
+  b.acc+=amt/D.hp/e.mhp;   // быстрый урон копится — босс отвечает бронёй
+  return amt;
+}
+const BWIND={fan:.5,ring:.55,spiral:.75,sweep:.9,charge:.95,quake:.85,rockets:.75,orbs:.7,blink:.6,sum:.8};
+const BSND={fan:'bossCharge',ring:'bossCharge',spiral:'bossCharge',sweep:'bossCharge',charge:'bossCharge',quake:'slamWind',rockets:'rocketWind',orbs:'droneCharge',blink:'rallyWind',sum:'rallyWind'};
+function bossStart(e,k,opt){
+  const b=e.bm,a=Object.assign({k,t:0,w:tele(BWIND[k]||.5),i:0,fa:0,dir:Math.random()<.5?-1:1},opt||{});
+  b.act=a;b.last=k;e.atk=Math.max(e.atk,a.w);sfxAt(BSND[k]||'bossCharge',e.x,e.y);
+}
+function bossPick(e,pats,dist){
+  const b=e.bm,ok=pats.filter(k=>{
+    if(k==='charge')return e.los&&dist>3.6;
+    if(k==='sum')return enemies.filter(q=>q.minion&&!q.dead).length<4;
+    if(k==='blink')return true;
+    return e.los;
+  });
+  if(!ok.length)return e.los?'fan':null;
+  const pool=ok.length>1?ok.filter(k=>k!==b.last):ok;
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+function bossQueueUpdate(e,dt){
+  const q=e.bm.q;
+  for(let i=q.length-1;i>=0;i--){
+    const s=q[i];s.t-=dt;s.mk-=dt;
+    if(s.mk<=0){s.mk=.2;addFx([GLOW.r],s.x,s.y,.02,1.1,.26);addFx([GLOW.o],s.x,s.y,.3,.5,.22);}
+    if(s.t<=0){explode(s.x,s.y,2,30,0);addFx(PUFF,s.x,s.y,.2,1.2,.5);q.splice(i,1);}
+  }
+}
+function bossAct(e,dt,dist,ux,uy){
+  const b=e.bm,a=b.act,K=e.bk,st=K.stages[b.st],ph=b.st;
+  a.t+=dt;
+  const tgt=e.los?[P.x,P.y]:(e.lk||[P.x,P.y]),aim=Math.atan2(tgt[1]-e.y,tgt[0]-e.x),jit=()=>(Math.random()-.5)*e.d.aim*D.aim;
+  const done=()=>{b.act=null;const ar=b.mode==='arm'&&st.armor;e.cd=(ar?st.armor.cd:(b.mode==='inter'?3:st.cd))*(.8+Math.random()*.4)*D.cd;};
+  const uu=a.t-a.w;
+  switch(a.k){
+    case 'fan':{
+      if(uu<0){e.atk=Math.max(e.atk,.1);break;}
+      const n=a.lite?3:5+(ph>=2?2:0)+(b.enr?2:0),spr=a.lite?.4:.55+ph*.05;
+      for(let k=0;k<n;k++)bossShoot(e,aim+(k-(n-1)/2)*(spr/(n-1))+jit(),6.8,10,'plasma');
+      sfxAt('eshotB',e.x,e.y);done();break;}
+    case 'ring':{
+      if(uu<0){e.atk=Math.max(e.atk,.1);break;}
+      const rings=ph>=2?3:2,n=16+ph*2;
+      if(uu>=a.i*.42){const off=(a.i%2?Math.PI/n:0)+a.base;for(let k=0;k<n;k++)bossShoot(e,off+k/n*TAU,4.4,8,'plasma');sfxAt('eshotB',e.x,e.y);a.i++;if(a.i>=rings)done();}
+      e.atk=Math.max(e.atk,.12);break;}
+    case 'spiral':{
+      if(uu<0){e.atk=Math.max(e.atk,.1);break;}
+      const dur=b.enr?4.2:3.3;e.atk=.2;
+      a.fa-=dt;
+      if(a.fa<=0&&uu<dur){a.fa=.11;const arms=b.enr?4:3,base=uu*1.9*a.dir;for(let k=0;k<arms;k++)bossShoot(e,base+k*TAU/arms,4.2,7,'plasma');if(!(a.i++%5))sfxAt('eshotB',e.x,e.y);}
+      if(uu>=dur+.25)done();break;}
+    case 'sweep':{
+      if(uu<0){e.atk=Math.max(e.atk,.1);break;}
+      if(a.base===undefined)a.base=aim;
+      const dur=1.7,f=clamp(uu/dur,0,1),ang=a.base+(f*2-1)*.85*a.dir;e.atk=.2;
+      a.fa-=dt;if(a.fa<=0&&uu<dur){a.fa=.055;bossShoot(e,ang,10,6,'bolt');if(!(a.i++%4))sfxAt('eshot',e.x,e.y);}
+      if(uu>=dur+.2)done();break;}
+    case 'rockets':{
+      if(uu<0){e.atk=Math.max(e.atk,.1);break;}
+      const n=(ph>=2?5:3)+(b.enr?1:0);e.atk=.15;
+      if(uu>=a.i*.24){bossShoot(e,aim+(a.i-(n-1)/2)*.15+jit(),5.4,22,'erocket',1.9);sfxAt('rocketE',e.x,e.y);a.i++;if(a.i>=n)done();}
+      break;}
+    case 'orbs':{
+      if(uu<0){e.atk=Math.max(e.atk,.1);break;}
+      const n=b.enr?4:3;
+      for(let k=0;k<n;k++){const q=bossShoot(e,aim+(k-(n-1)/2)*.75,3,13,'pulse',0,7.5);q.home=1.35;q.h=.55;q.r=.17;q.trail='pl';}
+      sfxAt('rallyPulse',e.x,e.y);done();break;}
+    case 'sum':{
+      if(uu<0){e.atk=Math.max(e.atk,.1);break;}
+      msg(bossName+' вызывает дронов!');bossSummon(e,'f',2+(ph>=3?1:0));done();break;}
+    case 'blink':{
+      if(uu<0){e.atk=Math.max(e.atk,.1);if(!a.fx){a.fx=1;addFx(SPARKT,e.x,e.y,.9,2.4,.6);}break;}
+      const pos=bossRand(e,{cx:P.x,cy:P.y,rmin:6,rmax:11,r:e.r+.1,los:true});
+      if(pos){addFx(SPARKT,e.x,e.y,.9,2.4,.5);e.x=pos[0];e.y=pos[1];addFx(SPARKT,e.x,e.y,.9,2.4,.6);sfxAt('tele',e.x,e.y);}
+      b.act=null;bossStart(e,'fan',{w:.38});break;}
+    case 'quake':{
+      if(uu<0){e.atk=Math.max(e.atk,.1);break;}
+      sfxAt('slam',e.x,e.y);shake=Math.max(shake,.7);addFx(PUFF,e.x,e.y,.1,e.r*2.2,.6);
+      const n=6+ph*2+(b.enr?3:0);
+      for(let i=0;i<n;i++){
+        let x,y;
+        if(i<2){x=P.x+(i?P.vx*.55:0);y=P.y+(i?P.vy*.55:0);}
+        else{const an=Math.random()*TAU,r=1.6+Math.random()*4.5;x=P.x+Math.cos(an)*r;y=P.y+Math.sin(an)*r;}
+        const cx=Math.floor(x),cy=Math.floor(y);if(cx<0||cy<0||cx>=MW||cy>=MH||ct[cy*MW+cx]!==0)continue;
+        b.q.push({t:.8+i*.1+Math.random()*.1,x,y,mk:0});
+      }
+      done();break;}
+    case 'charge':{
+      if(a.ph===undefined)a.ph=0;
+      if(a.ph===0){
+        e.atk=Math.max(e.atk,.12);
+        if(a.t<a.w-.25){a.dx=ux;a.dy=uy;}
+        enemyMove(e,-a.dx*1.1*dt,-a.dy*1.1*dt);
+        if(a.t>=a.w){a.ph=1;a.t=0;a.hit=false;a.pf=0;sfxAt('bossroar',e.x,e.y);}
+        break;}
+      e.atk=.2;
+      const stp=12.5*D.spd*dt,ox=e.x,oy=e.y;
+      if(!a.hit&&Math.hypot(P.x-e.x,P.y-e.y)<e.r+.5){a.hit=true;hurtPlayer(26);moveBy(P,a.dx*1.8,a.dy*1.8,.25,1,false);shake=Math.max(shake,.8);}
+      enemyMove(e,a.dx*stp,a.dy*stp);e.walk+=stp;
+      a.pf-=dt;if(a.pf<=0){a.pf=.07;addFx(PUFF,e.x-a.dx*.6,e.y-a.dy*.6,.1,1,.5);}
+      const mv=Math.hypot(e.x-ox,e.y-oy);
+      if(mv<stp*.4||a.t>1.4){
+        sfxAt('slam',e.x,e.y);shake=Math.max(shake,1);addFx(PUFF,e.x+a.dx*.8,e.y+a.dy*.8,.2,1.6,.6);
+        const ar=b.mode==='arm'&&st.armor;
+        bossVent(e,ar?st.armor.vent:2.2,mv<stp*.4?'Босс врезался в стену — ОГЛУШЁН!':'');
+      }
+      break;}
+    default:done();
+  }
+}
+function bossMove(e,dt,dist,ux,uy,sp,rng){
   e.strafeT-=dt;if(e.strafeT<=0){e.strafeT=1.4+Math.random()*2;e.strafe=-e.strafe;}
-  let mx=0,my=0;if(dist>9){mx=ux;my=uy;}else if(dist<5){mx=-ux;my=-uy;}
+  const ox=e.x,oy=e.y;
+  if(!(e.los||dist<12)){goTo(e,P.x,P.y,sp,dt);e.walk+=Math.hypot(e.x-ox,e.y-oy)*1.2;return;}
+  let mx=0,my=0;if(dist>rng[1]){mx=ux;my=uy;}else if(dist<rng[0]){mx=-ux;my=-uy;}
   mx+=-uy*e.strafe*.8;my+=ux*e.strafe*.8;
-  if(e.los||dist<12){const sp=sp0*(e.ph2?1.5:1),ox=e.x,oy=e.y;enemyMove(e,mx*sp*dt,my*sp*dt);e.walk+=Math.hypot(e.x-ox,e.y-oy)*1.2;}
-  else moveNoLOS(e,dt,sp0);
-  e.sumT-=dt;
-  if(e.cd<=0&&e.los&&e.wind<=0){
-    const alive=enemies.filter(q=>!q.dead&&q.type==='drone').length;
-    if(e.ph2&&e.sumT<=0&&alive<4){e.pat='sum';e.wind=tele(.8);}
-    else if(e.ph2&&Math.random()<.4){e.pat='ring';e.wind=tele(.55);}
-    else{e.pat='fan';e.wind=tele(.5);}
-    e.atk=e.wind;sfxAt('bossCharge',e.x,e.y);
+  enemyMove(e,mx*sp*dt,my*sp*dt);e.walk+=Math.hypot(e.x-ox,e.y-oy)*1.2;
+}
+function aiBoss(e,dt,dist,ux,uy,sp0){
+  const b=e.bm,K=e.bk,st=K.stages[b.st];
+  if(b.hitT>0)b.hitT-=dt;
+  b.mt-=dt;b.enr=!!st.enrage;
+  bossQueueUpdate(e,dt);
+  const sp=sp0*(st.spd||1)*(b.enr?1.1:1);
+  // --- щит: рёв → волна → щит падает ---
+  if(b.mode==='roar'){
+    e.atk=.2;
+    if(b.mt<=0){bossNova(e,24,3.6);bossSpawnWave(e);b.mode='inter';b.pt=3.5;b.wchk=1;}
+    return;
+  }
+  if(b.mode==='inter'){
+    e.atk=Math.max(0,e.atk);
+    if(Math.hypot(e.x-e.hx,e.y-e.hy)>.8){const ox=e.x,oy=e.y;goTo(e,e.hx,e.hy,sp*1.4,dt);e.walk+=Math.hypot(e.x-ox,e.y-oy)*1.2;}
+    if(b.act)bossAct(e,dt,dist,ux,uy);
+    else{b.pt-=dt;if(b.pt<=0&&e.los){b.pt=4.8*D.cd;bossStart(e,'fan',{lite:1});}}
+    b.wchk-=dt;
+    if(b.wchk<=0){
+      b.wchk=.7;const alive=b.wave.filter(q=>!q.dead);
+      if(!alive.length){b.act=null;bossEndInter(e);return;}
+      for(const q of alive){if(q.state!=='chase')spot(q);else if(!q.los&&q.seenT>4){q.lk=[P.x,P.y];q.seenT=0;}}   // подкрепление не должно «потеряться» и затянуть бой
+    }
+    return;
+  }
+  if(b.mode==='stun'||b.mode==='vent'){
+    e.atk=0;e.fxT-=dt;
+    if(e.fxT<=0){e.fxT=.22;addFx(PUFF,e.x+(Math.random()-.5)*e.r*1.4,e.y+(Math.random()-.5)*e.r*1.4,.5+Math.random()*1.2,.8,.6);}
+    if(b.mt<=0){
+      if(b.mode==='stun'){msg(bossName+' — ФАЗА '+(b.st+1)+' / '+K.stages.length+(K.stages[b.st].enrage?' · ЯРОСТЬ!':''));sfx('bossroar');}
+      b.mode='atk';e.cd=.8;
+    }
+    return;
+  }
+  // --- атака / броня ---
+  b.acc*=Math.max(0,1-.4*dt);if(b.armCD>0)b.armCD-=dt;
+  if(b.mode==='atk'&&st.armor){
+    b.armT-=dt;
+    // броня включается по таймеру или в ответ на шквальный урон (чтобы нельзя было «слить» стадию одним залпом), но не посреди атаки
+    if(!b.act&&b.armCD<=0&&(b.armT<=0||b.acc>.04)){b.mode='arm';b.mt=st.armor.dur;b.armT=st.armor.every;b.acc=0;sfxAt('bossroar',e.x,e.y);msg(bossName+': '+st.armor.name+'! Урон почти не проходит — держи дистанцию!');e.cd=.3;}
+  }
+  if(b.mode==='arm'&&b.mt<=0&&!b.act){bossVent(e,st.armor.vent,'ПЕРЕГРЕВ — броня открыта, урон ×1.6!');return;}
+  if(b.act)bossAct(e,dt,dist,ux,uy);
+  else{
+    bossMove(e,dt,dist,ux,uy,sp*(b.mode==='arm'?.85:1),b.mode==='arm'?[2,4]:K.range);
+    if(e.cd<=0&&(e.los||dist<10)){
+      const k=bossPick(e,b.mode==='arm'?st.armor.pats:st.pats,dist);
+      if(k)bossStart(e,k,{dx:ux,dy:uy,base:Math.random()*TAU});
+    }
   }
 }
 function updateEnemy(e,dt){
@@ -3195,13 +3503,34 @@ function separateEnemies(){
 
 /* ---------- предметы ---------- */
 function addAmmo(k,n,name){if(P.ammo[k]>=AMMO_MAX[k])return false;n=Math.max(1,Math.round(n*D.pick));P.ammo[k]=Math.min(AMMO_MAX[k],P.ammo[k]+n);return name+' +'+n;}
-/* новое оружие ВСЕГДА берётся в руки (если раньше его не было); уже найденное — только пополняет патроны */
+/* новое оружие берётся в руки (если раньше его не было); уже найденное — только пополняет патроны.
+   Если игрок прямо сейчас ведёт огонь (кнопка зажата, идёт замах/очередь), смена откладывается: оружие в руках не отнимают посреди стрельбы —
+   новое достаётся, как только огонь прекращён (P.pendEq). */
+function isFiringNow(){
+  const p=P;
+  return !!(mouseDown||keys.Space||p.melBuf>0||p.fireGrace>0||(p.mel&&p.mel.ph<3)||(p.saw&&p.saw.cutting));
+}
 function equipNew(k){
   const p=P;p.autoT=0;p.nameT=2.2;
   if(p.swTo===k||(p.swTo<0&&p.cur===k&&p.low<=0))return;
+  if(p.swTo<0&&state==='play'&&isFiringNow()&&!(!isMel(p.cur)&&!isSaw(p.cur)&&outOfAmmo(p.cur))){
+    p.pendEq=k;msg('Новое оружие будет взято в руки, когда прекратишь огонь');return;
+  }
+  p.pendEq=-1;
   if(p.mel&&p.mel.ph===1&&p.swTo<0){p.pendSw=k;return;}   // активная фаза удара не прерывается — смена сразу после неё
   if(p.swTo>=0){p.swTo=k;return;}                        // текущее оружие уже убирается — просто меняем цель
   if(p.cur===k){p.swTo=-1;p.low=0;return;}
+  switchTo(k);
+}
+/* вызывается каждый кадр: отложенное оружие достаётся, когда игрок отпустил огонь */
+function flushPendEq(dt,held){
+  const p=P;
+  if(held)p.fireGrace=.22;else if(p.fireGrace>0)p.fireGrace-=dt;
+  if(p.pendEq<0)return;
+  if(!p.weapons[p.pendEq]){p.pendEq=-1;return;}
+  if(state!=='play'||isFiringNow())return;
+  const k=p.pendEq;p.pendEq=-1;
+  if(k===p.cur&&p.swTo<0)return;
   switchTo(k);
 }
 function giveWeapon(k,n){
@@ -3384,27 +3713,31 @@ function collectSprites(){
     sprList.push({x:b.x,y:b.y,spr:b.pylon?IS.pylon:IS.barrel,h:b.pylon?ITH.pylon:ITH.barrel,lift:0,fb:false,tint:0});
   }
   for(const e of enemies){
-    const set=ES[e.type],d=e.d;let spr;
+    const set=ES[e.skin||e.type],d=e.d;let spr;
     if(e.dead){const t=e.deathT;spr=t<.14?set.d[0]:t<.35?set.d[1]:set.d[2];}
     else if(e.atk>0)spr=set.a;
     else if(e.type==='drone'||e.type==='boss')spr=set.w[Math.floor(e.t*8)&1];
     else spr=set.w[Math.floor(e.walk*1.6)&1];
     let lift=0;
     if(d.fly)lift=e.dead?Math.max(0,d.lift-e.deathT*.8):d.lift+Math.sin(e.t*2.5)*.03;
-    else if(e.type==='boss'&&!e.dead)lift=.1+Math.sin(e.t*2)*.04;
-    sprList.push({x:e.x,y:e.y,spr,h:d.sc,lift,fb:false,tint:e.pain>0?95*Math.min(1,e.pain/.12):(e.burn>0?30+24*Math.sin(gameClock*30):0)});
+    else if(e.type==='boss'&&!e.dead)lift=.14+Math.sin(e.t*2)*.05;
+    sprList.push({x:e.x,y:e.y,spr,h:d.sc,lift,fb:false,tint:e.pain>0?95*Math.min(1,e.pain/.12):(e.burn>0?30+24*Math.sin(gameClock*30):(e.bm&&e.bm.enr&&!e.dead?18+16*Math.sin(gameClock*9):0))});
+    if(e.bm&&!e.dead){   // оболочки босса: щит (неуязвим) и броня (почти неуязвим)
+      const m=e.bm.mode,sh=m==='roar'||m==='inter',ar=m==='arm';
+      if(sh||ar){const h=d.sc*(sh?1.5:1.3),ov={x:e.x,y:e.y,spr:sh?BSHIELD:BARMOR,h,lift:lift+d.sc*.5-h/2,fb:true,tint:0,off:.08};sprList.push(ov);if(e.bm.hitT>0)sprList.push(Object.assign({},ov,{off:.09}));}
+    }
     if(!e.dead&&(e.state==='investigate'||e.state==='search'||(e.state==='chase'&&e.react>0)))sprList.push({x:e.x,y:e.y,spr:e.state==='chase'?IC.ex:IC.q,h:.2,lift:lift+d.sc+.04,fb:true,tint:0});
   }
   for(const q of projs){
     const ps=projSprite(q);if(ps){sprList.push({x:q.x,y:q.y,spr:ps.spr,h:ps.h,lift:ps.lift,fb:true,tint:0});continue;}
-    const spr=SP[q.kind],h=q.kind==='plasma'?.32:q.kind==='bolt'?.24:q.kind==='snipe'?.3:q.kind==='pulse'?.28:.34;
+    const spr=SP[q.kind],h=q.h||(q.kind==='plasma'?.32:q.kind==='bolt'?.24:q.kind==='snipe'?.3:q.kind==='pulse'?.28:.34);
     sprList.push({x:q.x,y:q.y,spr,h,lift:.4-h/2,fb:true,tint:0});
   }
   for(const f of fxs){
     const n=f.frames.length,i=Math.min(n-1,Math.floor(f.t/f.life*n));
     sprList.push({x:f.x,y:f.y,spr:f.frames[i],h:f.h,lift:f.lift-f.h/2,fb:true,tint:0});
   }
-  for(const s of sprList){const dx=s.x-rpx,dy=s.y-rpy;s.d=dx*rcos+dy*rsin;}
+  for(const s of sprList){const dx=s.x-rpx,dy=s.y-rpy;s.d=dx*rcos+dy*rsin-(s.off||0);}
   sprList.sort((a,b)=>b.d-a.d);
 }
 function render(){
@@ -3729,7 +4062,7 @@ Object.assign(SFXMIN,{sawHit:.08,sawWall:.08});
 Object.assign(PRI,{sawStart:3,sawStall:3});
 
 /* ---------- HUD ---------- */
-const el={rs:$('vRs'),amw:$('vAmW'),rb:$('rbar'),rbf:$('rbF'),xh:$('xh'),hm:$('hm'),hp:$('vHp'),ar:$('vAr'),am:$('vAm'),wn:$('wName'),dash:$('dashF'),kY:$('kY'),kT:$('kT'),kR:$('kR'),obj:$('obj'),fl:$('fl'),fl2:$('fl2'),boss:$('boss'),bossF:$('bossF'),slots:Array.from({length:NW},(_,i)=>$('s'+i)),lock:$('lock'),hud:$('hud'),wnm:$('wnm'),sh:$('sawhud'),shT:$('shT'),shC:$('shC'),shB:$('shB'),ars:$('ars')};
+const el={rs:$('vRs'),amw:$('vAmW'),rb:$('rbar'),rbf:$('rbF'),xh:$('xh'),hm:$('hm'),hp:$('vHp'),ar:$('vAr'),am:$('vAm'),wn:$('wName'),dash:$('dashF'),kY:$('kY'),kT:$('kT'),kR:$('kR'),obj:$('obj'),fl:$('fl'),fl2:$('fl2'),boss:$('boss'),bossF:$('bossF'),bossSt:$('bossSt'),slots:Array.from({length:NW},(_,i)=>$('s'+i)),lock:$('lock'),hud:$('hud'),wnm:$('wnm'),sh:$('sawhud'),shT:$('shT'),shC:$('shC'),shB:$('shB'),ars:$('ars')};
 const hc={};el.pu=$('pu');el.pv=$('pv');
 function setT(k,e,v){if(hc[k]!==v){hc[k]=v;e.textContent=v;}}
 function setC(k,e,v){if(hc[k]!==v){hc[k]=v;e.className=v;}}
@@ -3766,7 +4099,18 @@ function updateHUD(){
   el.fl.style.opacity=clamp(P.hurt*1.5,0,.9).toFixed(2);
   el.lock.style.opacity=P.lockT>0&&state==='play'?(.45+.4*Math.sin(gameClock*28)).toFixed(2):'0';   // снайпер целится в игрока
   if(P.pick>0){el.fl2.style.background=P.pickCol;el.fl2.style.opacity=(P.pick*.55).toFixed(2);}else el.fl2.style.opacity=0;
-  if(bossRef&&!bossRef.dead&&bossRef.state!=='idle'){el.boss.style.display='block';el.bossF.style.width=(Math.max(0,bossRef.hp)/bossRef.mhp*100).toFixed(1)+'%';}
+  if(bossRef&&!bossRef.dead&&bossRef.state!=='idle'){
+    el.boss.style.display='block';el.bossF.style.width=(Math.max(0,bossRef.hp)/bossRef.mhp*100).toFixed(1)+'%';
+    const bm=bossRef.bm;
+    if(bm){
+      const n=bossRef.bk.stages.length,m=bm.mode;let t='',c='';
+      if(m==='roar'||m==='inter'){c='sh';t='ЩИТ АКТИВЕН — уничтожь подкрепление: '+bm.wave.filter(q=>!q.dead).length;}
+      else if(m==='arm'){c='ar';t='БРОНЯ — урон ×0.12';}
+      else if(m==='vent'||m==='stun'){c='vn';t=(m==='stun'?'ЩИТ РАЗБИТ':'ПЕРЕГРЕВ')+' — урон ×1.6';}
+      setT('bossSt',el.bossSt,'ФАЗА '+(bm.st+1)+' / '+n+(bm.enr?' · ЯРОСТЬ':'')+(t?'  ·  '+t:''));
+      setC('bossC',el.boss,c);
+    }
+  }
   else if(!bossRef||bossRef.dead)el.boss.style.display='none';
 }
 const faceG=$('face').getContext('2d');faceG.imageSmoothingEnabled=false;
@@ -3810,7 +4154,7 @@ function showScr(id){
 }
 function requestLock(){if(!cv.requestPointerLock)return;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
 function exitLock(){if(document.exitPointerLock&&document.pointerLockElement)try{document.exitPointerLock();}catch(e){}}
-function resetPlayer(){P.hp=100;P.armor=0;P.weapons=[true,false,false,false,true,false,false,false,false,false,false,false,false,false,false];P.ammo=[50,0,0,0,0];P.clip=[0,0,0,0];P.cur=0;P.prevW=0;P.saw=sawNew();P.nameT=0;loopStop('saw',.03);gunReset();P.rl=null;P.rlG=null;P.cyc=null;P.mel=null;P.low=0;P.swTo=-1;}
+function resetPlayer(){P.hp=100;P.armor=0;P.weapons=[true,false,false,false,true,false,false,false,false,false,false,false,false,false,false];P.ammo=[50,0,0,0,0];P.clip=[0,0,0,0];P.cur=0;P.prevW=0;P.pendEq=-1;P.fireGrace=0;P.saw=sawNew();P.nameT=0;loopStop('saw',.03);gunReset();P.rl=null;P.rlG=null;P.cyc=null;P.mel=null;P.low=0;P.swTo=-1;}
 function startGame(i){audioInit();resetPlayer();loadLevel(i||0);showScr(null);state='play';requestLock();}
 function fillArsenal(){
   const box=el.ars;if(!box)return;
