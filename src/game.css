@@ -105,3 +105,23 @@ html,body{width:100%;height:100%;background:#050304;overflow:hidden;font-family:
 #scMenu .btn{font-size:calc(var(--u)*5);padding:calc(var(--u)*1.3) calc(var(--u)*6);margin:calc(var(--u)*.8)}
 #scMenu .note{font-size:calc(var(--u)*2.8);margin-top:calc(var(--u)*.5)}
 .lselw{margin-bottom:calc(var(--u)*1.2)}
+
+/* --- названия оружия, заводка бензопилы, арсенал --- */
+#wnm{position:absolute;left:0;right:0;bottom:calc(var(--u)*37);text-align:center;font-size:calc(var(--u)*5.4);font-weight:bold;letter-spacing:.08em;color:#ffe9a8;text-shadow:calc(var(--u)*.6) calc(var(--u)*.6) 0 #000,0 0 calc(var(--u)*3) #ff7a1a;opacity:0}
+#sawhud{position:absolute;left:0;right:0;bottom:calc(var(--u)*45);text-align:center;display:none;text-shadow:calc(var(--u)*.5) calc(var(--u)*.5) 0 #000}
+#shT{font-size:calc(var(--u)*4);font-weight:bold;color:#ffb02e;letter-spacing:.04em;margin-bottom:calc(var(--u)*1.2)}
+#shC{display:flex;gap:calc(var(--u)*1);justify-content:center;flex-wrap:wrap}
+#shC .tk{font-style:normal;font-weight:bold;font-size:calc(var(--u)*3.6);padding:calc(var(--u)*.7) calc(var(--u)*1.6);border:calc(var(--u)*.5) solid #7a5a32;background:#140c07cc;color:#8a7452;min-width:calc(var(--u)*11);letter-spacing:.04em}
+#shC .tk.L{color:#ffcf8a}#shC .tk.R{color:#8af2ea}
+#shC .tk.dn{background:#ffb02e;border-color:#ffe27a;color:#1a0d05}
+#shC .tk.nx{border-color:#ffffff;box-shadow:0 0 calc(var(--u)*2) #ffb02e;animation:tkp .5s infinite alternate}
+#shC .tk.bad{border-color:#ff3a2a;color:#ff7a6a;background:#3a0a06cc}
+@keyframes tkp{from{transform:translateY(0)}to{transform:translateY(calc(var(--u)*-.8))}}
+#shB{display:none;width:calc(var(--u)*60);height:calc(var(--u)*3);margin:0 auto;border:calc(var(--u)*.5) solid #ffb02e;background:#200d04}
+#shB b{display:block;height:100%;width:100%;background:#ffb02e}
+.ars-t{font-size:calc(var(--u)*3.2);color:#c9a26a;letter-spacing:.2em;margin-bottom:calc(var(--u)*.8)}
+#ars{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*.8);max-width:94%;margin-bottom:calc(var(--u)*2)}
+#ars span{font-size:calc(var(--u)*2.7);padding:calc(var(--u)*.4) calc(var(--u)*1.2);border:calc(var(--u)*.4) solid #8a5a2a;color:#e7c98f;background:#0c0806}
+#ars span b{color:#ffd23a}
+#ars span.act{background:#ff7a1a;color:#1a0d05;border-color:#ffd27a}#ars span.act b{color:#1a0d05}
+#scPause .ctl{margin-bottom:calc(var(--u)*2)}

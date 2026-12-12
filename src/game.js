@@ -642,8 +642,8 @@ const TRC=[['#fff2a0','#ffb02e',.07],['#ffd070','#ff8a2a',.06],['#e6fffd','#32f0
 const HOLS=[.17,.22,.18,.26,.12,.22],DRAWT=[.2,.3,.22,.34,.15,.34];
 /* ближний бой: фазы замаха (wind), активная (act, урон), восстановление (rec). hf — доля активной фазы, с которой засчитываются попадания */
 const MEL={
-  4:{name:'ШОК-НОЖ',wind:.13,act:.11,rec:.3,range:1.35,arc:1.15,dmg:24,kb:.35,stun:.2,hs:.05,hf:.3,noise:3.2,cam:.9,shake:0,barrel:.3,swing:'swingK',hit:'hitK',wall:'wallK',windSnd:'knifeWind'},
-  5:{name:'ГИДРО-МОЛОТ',wind:.42,act:.13,rec:.62,range:1.75,arc:1.7,dmg:85,kb:1.0,stun:.55,hs:.11,hf:.7,noise:5.5,cam:3.4,shake:.5,barrel:1,swing:'swingH',hit:'hitH',wall:'wallH',windSnd:'hammerWind'}
+  4:{name:'ШОК-НОЖ «ЖАЛО»',wind:.13,act:.11,rec:.3,range:1.35,arc:1.15,dmg:24,kb:.35,stun:.2,hs:.05,hf:.3,noise:3.2,cam:.9,shake:0,barrel:.3,swing:'swingK',hit:'hitK',wall:'wallK',windSnd:'knifeWind'},
+  5:{name:'ГИДРО-МОЛОТ «ТИТАН»',wind:.42,act:.13,rec:.62,range:1.75,arc:1.7,dmg:85,kb:1.0,stun:.55,hs:.11,hf:.7,noise:5.5,cam:3.4,shake:.5,barrel:1,swing:'swingH',hit:'hitH',wall:'wallH',windSnd:'hammerWind'}
 };
 // ключевые позы руки: [x,y,поворот(рад, по часовой)] относительно базового положения; s = ±1 — сторона замаха
 const MELK={
@@ -688,6 +688,7 @@ function wpose(){
   // убирание/доставание: непрерывная величина low (0 — в руках, 1 — убрано), сглаженная кривая, лёгкий снос вправо-вниз
   o.gy+=lowE*94;o.gx+=lowE*10;
   if(isMel(k)){o.mel=melPose();return o;}
+  if(isSaw(k))return sawPose(o);
   if(isGun(k)){o.rot=0;return gunPose(o);}
   o.gy+=p.rec*RK[k][0];o.gx+=p.rec*RK[k][1]*p.rs;
   if(p.dry>0)o.gy+=1.5*Math.sin(p.dry/.14*Math.PI);
@@ -738,6 +739,7 @@ function drawWeapon(){
   const p=P,k=p.cur,o=wpose(),d=o.d,X=Math.round((W-112)/2+o.gx),Y=Math.round(WY0+o.gy);
   const put=(s,dx,dy)=>{const ax=X+Math.round(dx||0),ay=Y+Math.round(dy||0);cx2.drawImage(s.c,ax,ay);return [ax,ay];};
   if(isMel(k)){drawMelee(o,X,Y);}
+  else if(isSaw(k)){drawSaw(o,X,Y);}
   else if(isGun(k)){drawGun(o,X,Y);}
   else if(k===0){
     const S=WP.pst;put(S.hand);put(S.frame);
@@ -1083,14 +1085,14 @@ function musicTick(){
 
 /* ---------- состояние игры ---------- */
 const WEAPONS=[
-  {name:'ПУЛЬС-ПИСТОЛЕТ',ammo:0,rate:.3,dmg:14,pellets:1,spread:.012,snd:'pistol'},
+  {name:'ПУЛЬС-ПИСТОЛЕТ «СВЕРЧОК»',ammo:0,rate:.3,dmg:14,pellets:1,spread:.012,snd:'pistol'},
   {name:'ДРОБОВИК «ШРАПНЕЛЬ»',ammo:1,rate:.85,dmg:10,pellets:8,spread:.08,snd:'shotgun'},
-  {name:'ЭНЕРГО-ВИНТОВКА',ammo:2,rate:.09,dmg:8,pellets:1,spread:.022,snd:'rifle'},
+  {name:'ЭНЕРГО-ВИНТОВКА «СТРЕКОЗА»',ammo:2,rate:.09,dmg:8,pellets:1,spread:.022,snd:'rifle'},
   {name:'РАКЕТНИЦА «ГРОМ»',ammo:3,rate:.85,dmg:110,pellets:1,spread:0,snd:'rocket'},
-  {name:'ШОК-НОЖ',ammo:-1,melee:true},
-  {name:'ГИДРО-МОЛОТ',ammo:-1,melee:true}
+  {name:'ШОК-НОЖ «ЖАЛО»',ammo:-1,melee:true},
+  {name:'ГИДРО-МОЛОТ «ТИТАН»',ammo:-1,melee:true}
 ];
-const NW=14,NR=4;   // всего слотов / дальнобойных (слоты 5–6 — ближний бой, без патронов)
+const NW=15,NR=4;   // всего слотов / дальнобойных (слоты 5–6 — ближний бой, без патронов)
 const NOISE=[11,17,13,19];   // громкость выстрела для врагов: радиус слышимости в клетках пути (до множителя сложности)
 const poolOf=k=>k===4||k===5?Infinity:P.ammo[WEAPONS[k].ammo];
 const AMMO_MAX=[200,50,200,30,200];
@@ -1116,7 +1118,7 @@ let state='menu',levelIdx=0,LV=null,MW=0,MH=0,ct,wtex,dgrid,doors=[],ltA,flA,clA
 let enemies=[],items=[],projs=[],fxs=[],blockers=[],barrels=[],switches=[],triggers=[],swAt={},exitIdx=-1,explored,flow,flowCell=-1,flowT=0;
 let stats={kills:0,totalK:0,items:0,totalI:0,secrets:0,totalS:0,time:0};
 let bossDead=false,bossRef=null,snap=null,shake=0,dyingT=0,lastDoorMsg=-9,gameClock=0,fcT=0;
-const P={x:2.5,y:2.5,a:0,vx:0,vy:0,hp:100,armor:0,weapons:[true,false,false,false,true,false,false,false,false,false,false,false,false,false],ammo:[50,0,0,0,0],cur:0,swTo:-1,low:0,drawing:false,pendSw:-1,rlG:null,mel:null,msd:1,melBuf:0,cam:0,camV:0,camCap:5,dashV:0,autoT:0,lockT:0,cool:0,flash:0,kick:0,beam:0,
+const P={x:2.5,y:2.5,a:0,vx:0,vy:0,hp:100,armor:0,weapons:[true,false,false,false,true,false,false,false,false,false,false,false,false,false,false],ammo:[50,0,0,0,0],cur:0,swTo:-1,low:0,drawing:false,pendSw:-1,rlG:null,mel:null,msd:1,melBuf:0,cam:0,camV:0,camCap:5,dashV:0,autoT:0,lockT:0,cool:0,flash:0,kick:0,beam:0,
   keys:{y:false,t:false,r:false},dashT:0,dashCD:0,dx:1,dy:0,inv:0,bobT:0,bobA:0,hurt:0,pick:0,pickCol:'#ffe27a',hurtFace:0,
   clip:[0,0,0,0],rl:null,cyc:null,rec:0,recv:0,rs:1,fv:0,lastShot:-9,heat:0,xh:0,hitT:0,hitK:false,dry:0,dryHeld:false};
 Ctx.P=P;Ctx.bossDead=()=>bossDead;
@@ -1171,7 +1173,7 @@ function loadLevel(i,restore){
   bossName=(def.boss&&def.boss.name)||'ОПЕРАТОР БАШНИ';{const bl=$('bossLbl');if(bl)bl.textContent=bossName;}
   P.x=start[0];P.y=start[1];P.a=def.startA||0;P.vx=P.vy=0;P.keys={y:false,t:false,r:false};
   gunReset();P.rl=null;P.cyc=null;P.rec=0;P.recv=0;P.dry=0;P.dryHeld=false;P.xh=0;P.hitT=0;P.heat=0;P.lastShot=-9;pts.length=0;tracers.length=0;
-  P.cool=0;P.flash=0;P.kick=0;P.beam=0;P.low=0;P.swTo=-1;P.mel=null;P.rlG=null;P.pendSw=-1;P.cam=0;P.camV=0;P.dashV=0;P.autoT=0;P.lockT=0;P.drawing=false;P.melBuf=0;P.dashT=0;P.dashCD=0;P.inv=0;P.quad=0;P.god=0;P.haste=0;P.teleCD=0;P.hazT=.12;P.hurt=0;P.pick=0;P.hurtFace=0;
+  P.cool=0;P.flash=0;P.kick=0;P.beam=0;P.low=0;P.swTo=-1;P.mel=null;P.rlG=null;P.pendSw=-1;P.cam=0;P.camV=0;P.dashV=0;P.autoT=0;P.lockT=0;P.drawing=false;P.melBuf=0;P.dashT=0;P.dashCD=0;P.inv=0;P.quad=0;P.god=0;P.haste=0;P.teleCD=0;P.hazT=.12;P.hurt=0;P.pick=0;P.hurtFace=0;sawLevelReset();
   if(restore){P.hp=restore.hp;P.armor=restore.armor;P.weapons=restore.weapons.slice();P.ammo=restore.ammo.slice();P.cur=restore.cur;}
   else{
     for(let k=0;k<NW;k++){if(def.loadout.w[k])P.weapons[k]=true;if(k<NR&&P.weapons[k])P.ammo[k]=Math.max(P.ammo[k],def.loadout.ammo[k]);}
@@ -1542,11 +1544,13 @@ function doInsert(r){
 function updateWeapon(dt){
   const p=P;
   if(p.cool>0)p.cool-=dt;
+  if(p.nameT>0)p.nameT-=dt;
+  sawTick(dt);
   // --- убирание / доставание ---
   if(p.swTo>=0){
     p.low=Math.min(1,p.low+dt/HOLS[p.cur]);
     if(p.low>=1){   // оружие полностью опущено (за краем экрана) — безопасный момент для смены
-      gunOnSwitch();p.prevW=p.cur;p.cur=p.swTo;p.swTo=-1;p.rl=null;p.rlG=null;p.cyc=null;p.mel=null;p.rec=0;p.recv=0;p.flash=0;p.drawing=true;sfx('draw'+p.cur);
+      gunOnSwitch();p.prevW=p.cur;p.cur=p.swTo;p.nameT=2.2;p.swTo=-1;p.rl=null;p.rlG=null;p.cyc=null;p.mel=null;p.rec=0;p.recv=0;p.flash=0;p.drawing=true;sfx('draw'+p.cur);
     }
   }else if(p.low>0){
     p.low=Math.max(0,p.low-dt/DRAWT[p.cur]);
@@ -1581,6 +1585,7 @@ function updateWeapon(dt){
   updatePts(dt);
   const held=mouseDown||keys.Space;
   if(isGun(p.cur))gunUpdate(dt,held);
+  else if(isSaw(p.cur))sawUpdate(dt,held);
   else if(held||(p.melBuf>0&&isMel(p.cur)))tryFire();else p.dryHeld=false;
 }
 function tryFire(){
@@ -1696,7 +1701,7 @@ function hitscan(w){
    «удар» зумом, зацикленные звуки (раскрутка, огонь, разряд), трассировка
    ===================================================================== */
 const rnd=Math.random,rr=(a,b)=>a+(b-a)*Math.random();
-const isMel=k=>k===4||k===5,isGun=k=>k>=6;
+const isMel=k=>k===4||k===5,isGun=k=>k>=6&&k<14;
 const jp=[],jb=[],jl={r:255,g:200,b:100,a:0};
 let zoom=0,zoomV=0;
 const GLOW={};
@@ -1851,6 +1856,9 @@ function loopStart(id){
   }else if(id==='tesla'){
     const am=gn(.6,g);L.o1=osc('sawtooth',110,am);L.o2=osc('square',221,gn(.5,am));L.lfo=osc('square',50,gn(.4,am.gain));
     const cr=gn(.5,g);const gate=gn(.5,cr);L.l2=osc('square',23,gn(.5,gate.gain));nz(gate,'highpass',4000);
+  }else if(id==='saw'){      // двухтактный мотор: «пыр-пыр-пыр» + хриплый шум цепи
+    const am=gn(.55,g);L.o1=osc('sawtooth',55,am);L.o2=osc('square',27,gn(.5,am));L.lfo=osc('square',20,gn(.45,am.gain));
+    const hi=gn(.5,g);const gate=gn(.55,hi);L.l2=osc('square',20,gn(.5,gate.gain));nz(gate,'bandpass',2300,.8);
   }else if(id==='rail'){
     L.a=osc('sawtooth',90,gn(.5,g));L.b=osc('sine',45,gn(.9,g));L.c=osc('square',180,gn(.12,g));nz(g,'bandpass',2600,3);
   }
@@ -2558,6 +2566,8 @@ function gunMuzzle(o){
 function hudWeapon(){
   const k=P.cur,w=WEAPONS[k];
   if(isMel(k))return{name:w.name,main:'∞',res:'',empty:false,prog:-1};
+  if(isSaw(k)){const S=P.saw;return S.run>0?{name:w.name,main:Math.ceil(S.run)+'с',res:'',empty:S.run<3,prog:S.run/SAW_TIME}
+    :{name:w.name,main:'СТОП',res:'',empty:true,prog:S.combo.length?S.ci/S.combo.length:-1};}
   const pool=P.ammo[w.ammo];
   if(isGun(k)){
     const S=gsOf(k),G=GUNS[k];let main=G.clip?S.clip:Math.floor(pool),prog=-1,name=w.name;
@@ -2574,7 +2584,7 @@ function slotKey(n){
   const g=SLOTG[n];if(!g)return;const cur=P.swTo>=0?P.swTo:P.cur,own=g.filter(k=>P.weapons[k]);if(!own.length)return;
   const i=own.indexOf(cur);switchTo(own[(i+1)%own.length]);
 }
-const outOfAmmo=k=>isMel(k)?false:P.ammo[WEAPONS[k].ammo]<(GUNS[k]?Math.max(.5,Math.min(1,GUNS[k].cost)):1);
+const outOfAmmo=k=>isMel(k)||isSaw(k)?false:P.ammo[WEAPONS[k].ammo]<(GUNS[k]?Math.max(.5,Math.min(1,GUNS[k].cost)):1);
 /* --- спрайты снарядов в мире --- */
 function projSprite(q){
   if(q.kind==='fire'){const i=Math.min(5,Math.floor(q.age/.62*6));return{spr:FIREB[i],h:.28+q.age*1.1,lift:.28-q.age*.2+q.age*.3};}
@@ -3185,11 +3195,20 @@ function separateEnemies(){
 
 /* ---------- предметы ---------- */
 function addAmmo(k,n,name){if(P.ammo[k]>=AMMO_MAX[k])return false;n=Math.max(1,Math.round(n*D.pick));P.ammo[k]=Math.min(AMMO_MAX[k],P.ammo[k]+n);return name+' +'+n;}
-function giveWeapon(k,n,name){
-  const had=P.weapons[k],a=WEAPONS[k].ammo;
+/* новое оружие ВСЕГДА берётся в руки (если раньше его не было); уже найденное — только пополняет патроны */
+function equipNew(k){
+  const p=P;p.autoT=0;p.nameT=2.2;
+  if(p.swTo===k||(p.swTo<0&&p.cur===k&&p.low<=0))return;
+  if(p.mel&&p.mel.ph===1&&p.swTo<0){p.pendSw=k;return;}   // активная фаза удара не прерывается — смена сразу после неё
+  if(p.swTo>=0){p.swTo=k;return;}                        // текущее оружие уже убирается — просто меняем цель
+  if(p.cur===k){p.swTo=-1;p.low=0;return;}
+  switchTo(k);
+}
+function giveWeapon(k,n){
+  const name=WEAPONS[k].name,had=P.weapons[k],a=WEAPONS[k].ammo;
   if(had&&P.ammo[a]>=AMMO_MAX[a])return false;
   P.weapons[k]=true;P.ammo[a]=Math.min(AMMO_MAX[a],P.ammo[a]+n);
-  if(!had){if(CLIP[k])P.clip[k]=Math.min(CLIP[k],P.ammo[a]);if(isGun(k))gunInit(k);switchTo(k);}
+  if(!had){if(CLIP[k])P.clip[k]=Math.min(CLIP[k],P.ammo[a]);if(isGun(k))gunInit(k);equipNew(k);}
   return had?name+': боезапас +'+n:'ПОЛУЧЕНО: '+name;
 }
 const ITEMDEF={
@@ -3199,10 +3218,10 @@ const ITEMDEF={
   ammo1:{use:()=>addAmmo(1,8,'Картечь'),snd:'pickup',col:'#ffe27a'},
   ammo2:{use:()=>addAmmo(2,40,'Энергоячейки'),snd:'pickup',col:'#ffe27a'},
   ammo3:{use:()=>addAmmo(3,5,'Ракеты'),snd:'pickup',col:'#ffe27a'},
-  wp1:{use:()=>giveWeapon(1,10,'ДРОБОВИК «ШРАПНЕЛЬ»'),snd:'key',col:'#ffe27a'},
-  wp2:{use:()=>giveWeapon(2,50,'ЭНЕРГО-ВИНТОВКА'),snd:'key',col:'#ffe27a'},
-  wp3:{use:()=>giveWeapon(3,6,'РАКЕТНИЦА «ГРОМ»'),snd:'key',col:'#ffe27a'},
-  wp5:{use:()=>{if(P.weapons[5])return false;P.weapons[5]=true;switchTo(5);return 'ПОЛУЧЕНО: ГИДРО-МОЛОТ (медленный, мощный удар)';},snd:'key',col:'#ffe27a'},
+  wp1:{use:()=>giveWeapon(1,10),snd:'key',col:'#ffe27a'},
+  wp2:{use:()=>giveWeapon(2,50),snd:'key',col:'#ffe27a'},
+  wp3:{use:()=>giveWeapon(3,6),snd:'key',col:'#ffe27a'},
+  wp5:{use:()=>{if(P.weapons[5])return false;P.weapons[5]=true;equipNew(5);return 'ПОЛУЧЕНО: '+WEAPONS[5].name+' (медленный, мощный удар)';},snd:'key',col:'#ffe27a'},
   keyY:{use:()=>{P.keys.y=true;return 'Получена жёлтая ключ-карта';},snd:'key',col:'#ffd23a'},
   keyT:{use:()=>{P.keys.t=true;return 'Получена бирюзовая ключ-карта';},snd:'key',col:'#32f0e0'},
   keyR:{use:()=>{P.keys.r=true;return 'Получена красная ключ-карта';},snd:'key',col:'#ff5a5a'}
@@ -3211,14 +3230,14 @@ const ITEMDEF={
    НОВОЕ ОРУЖИЕ · ЧАСТЬ 5 — предметы (подбор оружия, топливо) и расстановка по уровням
    ===================================================================== */
 Object.assign(ITEMDEF,{
-  wp6:{use:()=>giveWeapon(6,24,'РЕВОЛЬВЕР «ШЕРИФ»'),snd:'key',col:'#ffe27a'},
-  wp7:{use:()=>giveWeapon(7,12,'ДВУСТВОЛКА «ДУПЛЕТ»'),snd:'key',col:'#ffe27a'},
-  wp8:{use:()=>giveWeapon(8,100,'МИНИГАН «УРАГАН»'),snd:'key',col:'#ffe27a'},
-  wp9:{use:()=>giveWeapon(9,6,'ГРАНАТОМЁТ «БАРАБАН»'),snd:'key',col:'#ffe27a'},
-  wp10:{use:()=>giveWeapon(10,60,'ПЛАЗМАГАН «НОВА»'),snd:'key',col:'#d890ff'},
-  wp11:{use:()=>giveWeapon(11,35,'РЕЛЬСОТРОН «ЛОНГИНУС»'),snd:'key',col:'#7ff6ff'},
-  wp12:{use:()=>giveWeapon(12,90,'ОГНЕМЁТ «ВУЛКАН»'),snd:'key',col:'#ffb02e'},
-  wp13:{use:()=>giveWeapon(13,60,'ТЕСЛА-ПУШКА «ГРОЗА»'),snd:'key',col:'#7fe8ff'},
+  wp6:{use:()=>giveWeapon(6,24),snd:'key',col:'#ffe27a'},
+  wp7:{use:()=>giveWeapon(7,12),snd:'key',col:'#ffe27a'},
+  wp8:{use:()=>giveWeapon(8,100),snd:'key',col:'#ffe27a'},
+  wp9:{use:()=>giveWeapon(9,6),snd:'key',col:'#ffe27a'},
+  wp10:{use:()=>giveWeapon(10,60),snd:'key',col:'#d890ff'},
+  wp11:{use:()=>giveWeapon(11,35),snd:'key',col:'#7ff6ff'},
+  wp12:{use:()=>giveWeapon(12,90),snd:'key',col:'#ffb02e'},
+  wp13:{use:()=>giveWeapon(13,60),snd:'key',col:'#7fe8ff'},
   ammo4:{use:()=>addAmmo(4,50,'Топливо'),snd:'pickup',col:'#ffb02e'}
 });
 Object.assign(ITEMDEF,{
@@ -3279,7 +3298,7 @@ function update(dt){
 }
 function finishLevel(sec){
   if(state!=='play')return;
-  sfx('win');mouseDown=false;
+  sfx('win');mouseDown=false;loopsOff();
   const info=LEVELS[levelIdx],nx=(sec&&info.secret!=null)?info.secret:info.next;nextIdx=nx;
   const tm=Math.floor(stats.time),ts=`Враги: ${stats.kills}/${stats.totalK}\nПредметы: ${stats.items}/${stats.totalI}\nСекреты: ${stats.secrets}/${stats.totalS}\nВремя: ${Math.floor(tm/60)}:${String(tm%60).padStart(2,'0')}`;
   if(document.exitPointerLock)try{document.exitPointerLock();}catch(e){}
@@ -3483,8 +3502,234 @@ function render(){
   if(Math.abs(zoom)>.003&&state==='play'){const s=1-zoom,sw=W*s,sh=H*s;wcx.drawImage(cv,0,0);cx2.imageSmoothingEnabled=true;cx2.drawImage(wcv,(W-sw)/2,(H-sh)/2,sw,sh,0,0,W,H);cx2.imageSmoothingEnabled=false;}
   if(state==='play'||state==='pause'){drawJuiceBack();drawWeapon();drawJuiceFront();}
 }
+/* =====================================================================
+   БЕНЗОПИЛА «ДРУЖБА» — слот 9 (секрет первой миссии)
+   Мотор нужно ЗАВОДИТЬ: комбинация ЛКМ/ПКМ (каждый раз новая), персонаж дёргает ручку стартера.
+   После заводки пила работает SAW_TIME секунд ОБЩЕГО времени — таймер идёт, даже если в руках другое оружие:
+   вернулся к пиле — она ещё тарахтит (если не успела заглохнуть). Пока ЛКМ/Пробел зажаты — пилит всё перед собой.
+   ===================================================================== */
+const SAW_K=14,SAW_TIME=15,SAW_TICK=.1,SAW_DMG=11,SAW_RANGE=1.55,SAW_ARC=1.1,SAW_PULL_IN=.07,SAW_PULL_OUT=.16;
+const isSaw=k=>k===SAW_K;
+WEAPONS.push({name:'БЕНЗОПИЛА «ДРУЖБА»',ammo:-1,saw:true});
+HOLS.push(.2);DRAWT.push(.42);
+SLOTG[9]=[14];SLOTORD.push(14);SLOTKEY.push(9);SLOTTAG.push('ПИЛА');
+function sawCombo(prev){
+  if(!prev)return['L','L','L','R','R','R'];      // самая первая комбинация — три ЛКМ, три ПКМ
+  let c,n=0;
+  do{
+    const segs=2+(rnd()<.5?1:0);let b=rnd()<.5?'L':'R';c=[];
+    for(let i=0;i<segs;i++){const k=1+Math.floor(rnd()*3);for(let j=0;j<k;j++)c.push(b);b=b==='L'?'R':'L';}
+  }while((c.length<4||c.join('')===prev.join(''))&&++n<60);
+  return c;
+}
+function sawRuns(c){const r=[];for(const b of c){if(r.length&&r[r.length-1].b===b)r[r.length-1].n++;else r.push({b,n:1});}return r;}
+const sawComboText=c=>sawRuns(c).map(r=>(r.b==='L'?'ЛКМ':'ПКМ')+(r.n>1?' ×'+r.n:'')).join(' → ');
+function sawNew(){return{run:0,combo:sawCombo(null),ci:0,pv:0,pt:0,amp:1,side:1,fail:0,catchT:0,cutT:0,wallT:0,rpm:0,chain:0,hold:0,cutting:false,cutFx:0,noiseT:0,hitSnd:0};}
+function sawLevelReset(){   // новый уровень — мотор остыл, комбинация прежняя
+  const S=P.saw;S.run=0;S.ci=0;S.pv=0;S.pt=0;S.fail=0;S.catchT=0;S.cutT=0;S.wallT=0;S.rpm=0;S.hold=0;S.cutting=false;S.cutFx=0;loopStop('saw',.05);
+}
+P.saw=sawNew();
+/* клик мышью: ЛКМ (0) / ПКМ (2) — звено комбинации заводки */
+function sawClick(btn){
+  const S=P.saw;
+  if(state!=='play'||P.cur!==SAW_K||P.low>0||P.swTo>=0||S.run>0||S.catchT>0)return;
+  const b=btn===2?'R':'L';
+  S.side=b==='L'?1:-1;S.pt=1;
+  if(S.combo[S.ci]===b){
+    S.amp=1;S.ci++;sfx('sawPull');
+    if(S.ci>=S.combo.length)sawStart();
+  }else{    // мимо: мотор чихает, серия сбивается (но если нажатая кнопка — начало комбинации, она засчитывается)
+    S.amp=.55;S.fail=.5;S.ci=S.combo[0]===b?1:0;sfx('sawFail');
+  }
+}
+function sawStart(){
+  const S=P.saw;
+  S.run=SAW_TIME;S.ci=0;S.fail=0;S.catchT=.5;S.cutT=0;S.combo=sawCombo(S.combo);   // следующая заводка — уже другая комбинация
+  sfx('sawStart');emitNoise(P.x,P.y,15);
+  if(shakeOn){shake=Math.max(shake,.45);P.camV+=3.2*CAM_W*2.718;P.camCap=5;}
+  msg('«ДРУЖБА» завелась! Держи ЛКМ — пили. Мотор работает '+SAW_TIME+' секунд');
+}
+/* каждый кадр (какое бы оружие ни было в руках): таймер мотора, звук, анимация стартера, цепь */
+function sawTick(dt){
+  const S=P.saw,cur=P.cur===SAW_K;
+  // рука-стартер: быстро дёрнули — медленно вернули
+  if(S.pt>0){S.pv+=dt/SAW_PULL_IN*S.amp;if(S.pv>=S.amp){S.pv=S.amp;S.pt=0;}}
+  else S.pv=Math.max(0,S.pv-dt/SAW_PULL_OUT);
+  if(S.fail>0)S.fail-=dt;if(S.catchT>0)S.catchT-=dt;if(S.cutFx>0)S.cutFx-=dt;if(S.hitSnd>0)S.hitSnd-=dt;
+  if(S.run>0){
+    S.run-=dt;
+    if(S.run<=0){
+      S.run=0;S.ci=0;S.cutting=false;sfx('sawStall');
+      msg(cur?'«ДРУЖБА» заглохла! Заводи: '+sawComboText(S.combo):'«ДРУЖБА» в рюкзаке заглохла');
+    }
+  }
+  S.hold+=((S.run>0?1:0)-S.hold)*Math.min(1,dt*10);
+  const tgt=S.run>0?(S.cutting?1:.42):0;S.rpm+=(tgt-S.rpm)*Math.min(1,dt*(tgt>S.rpm?9:4));
+  S.chain=(S.chain+dt*S.rpm*210)%66;
+  if(S.run>0&&AC&&!muted){
+    const L=LP.saw||loopStart('saw');
+    if(L){
+      const r=S.rpm,tail=S.run<2.2?.55+.45*Math.sin(gameClock*40):1;     // перед остановкой мотор троит
+      loopSet(L,(cur?.26+.3*r:.07)*tail,.05);
+      loopP(L.o1.frequency,44+r*70+(S.run<2.2?-8:0),.05);loopP(L.o2.frequency,22+r*35,.05);loopP(L.lfo.frequency,15+r*26,.05);loopP(L.l2.frequency,15+r*26,.05);
+    }
+  }else if(LP.saw)loopStop('saw',.1);
+  if(S.cutFx>0&&cur&&S.run>0&&rnd()<dt*45){const m=sawTip();jSpark(m[0]+rr(-4,4),m[1]+rr(-2,6),1,150,['#fff2a0','#ffb02e','#ffffff'],.22,260);}
+  if(S.run>0&&S.rpm>.2){S.noiseT-=dt;if(S.noiseT<=0){S.noiseT=1.2;emitNoise(P.x,P.y,S.cutting?15:7);}}
+}
+/* пила в руках: зажатая кнопка огня пилит (урон — тиками по SAW_TICK) */
+function sawUpdate(dt,held){
+  const p=P,S=p.saw,ready=p.low<=0&&p.swTo<0;
+  S.cutting=false;
+  if(S.run>0&&ready&&held&&S.catchT<=0){
+    S.cutting=true;S.cutT+=dt;
+    let n=0;while(S.cutT>=SAW_TICK&&n++<3){S.cutT-=SAW_TICK;sawCut();}
+    if(shakeOn)shake=Math.max(shake,.1);
+  }else S.cutT=Math.min(S.cutT,SAW_TICK);
+  if(!held)p.dryHeld=false;
+}
+function sawCut(){
+  const p=P,S=p.saw,cs=Math.cos(p.a),sn=Math.sin(p.a);let any=false;
+  const inZone=o=>{
+    const dx=o.x-p.x,dy=o.y-p.y,dist=Math.hypot(dx,dy)||.001;
+    if(dist-o.r>SAW_RANGE)return null;
+    if(Math.abs(angDiff(Math.atan2(dy,dx),p.a))>SAW_ARC/2+Math.atan2(o.r,Math.max(dist,.25)))return null;
+    if(!hasLOS(p.x,p.y,o.x,o.y)||rayDist(p.x,p.y,dx/dist,dy/dist,dist)<dist-o.r-.05)return null;
+    return[dx/dist,dy/dist];
+  };
+  for(const e of enemies){
+    if(e.dead)continue;const u=inZone(e);if(!u)continue;
+    any=true;damageEnemy(e,SAW_DMG*(.9+rnd()*.2),{kb:.1,stun:.2,ux:u[0],uy:u[1]});
+    addFx(SPARK,e.x-u[0]*e.r,e.y-u[1]*e.r,.4,.22,.2);
+    p.hitK=e.dead;p.hitT=.14;if(e.dead)sfx('killmark');
+  }
+  for(const b of barrels){
+    if(b.dead)continue;const u=inZone(b);if(!u)continue;
+    any=true;damageBarrel(b,SAW_DMG*.6);addFx(SPARK,b.x-u[0]*b.r,b.y-u[1]*b.r,.3,.2,.2);
+  }
+  let wall=false;
+  if(!any){
+    const wd=rayDist(p.x,p.y,cs,sn,SAW_RANGE+.15);
+    if(wd<SAW_RANGE+.1){
+      wall=true;addFx(SPARK,p.x+cs*(wd-.05),p.y+sn*(wd-.05),.4,.2,.2);
+      S.wallT+=SAW_TICK;if(S.wallT>.45){S.wallT=0;hammerWall(p.x+cs*(wd+.1),p.y+sn*(wd+.1));}   // трещины в стенах — распиливаются
+    }
+  }
+  if(any)S.wallT=0;
+  if(any||wall){S.cutFx=.18;if(S.hitSnd<=0){S.hitSnd=.16;sfx(any?'sawHit':'sawWall');}}
+}
+/* кончик шины на экране (для искр) */
+function sawTip(){const o=wpose();return[Math.round((W-112)/2+o.gx)+26,Math.round(WY0+o.gy)-14];}
+/* поза: вибрация мотора, рывок стартера */
+function sawPose(o){
+  const S=P.saw;let jx=0,jy=0;
+  if(S.run>0){const a=(S.cutting?1.5:.55)*(.4+S.rpm*.6);jx=(rnd()-.5)*a;jy=(rnd()-.5)*a;}
+  if(S.fail>0){jx+=(rnd()-.5)*2;jy+=(rnd()-.5)*1.2;}
+  if(S.catchT>0){const c=S.catchT/.5;jx+=(rnd()-.5)*4*c;jy+=(rnd()-.5)*3*c;}
+  o.gx+=jx-S.pv*S.side*1.5;o.gy+=jy+S.pv*3.2;o.rot=0;
+  o.d.pv=S.pv;
+  return o;
+}
+/* спрайты: шина, корпус, рука, предмет на полу */
+const SAWS={};
+SAWS.bar=mkSpr(22,74,g=>{
+  PG(g,OL,[5,1,17,1,21,73,1,73]);
+  PG(g,'#7d8794',[6.6,2.6,15.4,2.6,19.2,72,2.8,72]);
+  PG(g,'#b4bfcc',[6.6,2.6,8.6,2.6,5.6,72,2.8,72]);
+  PG(g,'#3d444f',[9.3,14,12.7,14,13.6,66,8.4,66]);
+  PG(g,'#1b1f27',[10,14,12,14,12.4,66,9.6,66]);
+  for(const y of[24,38,52])R(g,'#c9d2de',10,y,2,1);
+  CI(g,OL,11,5.5,5.4);CI(g,'#aab4c2',11,5.5,3.8);CI(g,'#3a404a',11,5.5,1.6);
+});
+SAWS.body=mkSpr(76,66,g=>{
+  // задняя рукоять
+  PGO(g,'#17181d',[50,16,70,12,75,30,72,56,60,64,54,50,62,40,62,26]);
+  PG(g,'#2d3038',[52,17,69,14,70,18,54,21]);
+  // корпус
+  PGO(g,'#e2711a',[4,24,16,12,50,8,64,20,66,50,52,62,8,62,1,44]);
+  PG(g,'#ffa850',[5,25,17,13,50,9,52,12,19,16,8,28]);
+  PG(g,'#a84a0c',[8,58,52,58,64,48,66,50,52,62,8,62]);
+  PG(g,'#c25a10',[52,14,64,22,65,48,58,52,56,26]);
+  // капот мотора и бак
+  PGO(g,'#2f343d',[8,26,18,17,34,16,32,36,10,40]);
+  PG(g,'#5d6573',[10,27,18,19,33,18,32,22,12,30]);
+  R(g,'#12141a',16,26,12,2);R(g,'#12141a',15,30,12,2);R(g,'#12141a',14,34,12,2);
+  CI(g,OL,47,19,6);CI(g,'#3a3f48',47,19,5);CI(g,'#8a94a2',47,19,3);R(g,'#12141a',45,18,4,2);
+  // муфта шины
+  CI(g,OL,12,50,8.5);CI(g,'#aab4c2',12,50,7);CI(g,'#6e7682',12,50,5);CI(g,'#2c3038',12,50,2);
+  // шильдик
+  R(g,OL,23,44,34,10);R(g,'#f3e3b0',24,45,32,8);R(g,'#c8462a',24,45,32,1);
+  g.fillStyle='#7a1f0c';g.font='bold 6px monospace';g.textBaseline='top';g.fillText('ДРУЖБА',25,46.5);
+});
+SAWS.hand=mkSpr(20,20,g=>{
+  PGO(g,'#2b2f38',[2,6,14,2,19,8,18,16,10,19,3,15]);
+  PG(g,'#454b57',[4,7,13,3,16,8,6,10]);
+  R(g,'#12141a',5,11,12,1);R(g,'#12141a',5,14,11,1);R(g,'#e2711a',2,15,6,3);
+});
+const ssS=(a,b,t)=>{t=clamp((t-a)/(b-a),0,1);return t*t*(3-2*t);};
+function drawSaw(o,X,Y){
+  const S=P.saw,g=cx2,ph=S.chain;
+  // шина с цепью: наклонена к центру экрана
+  g.save();g.translate(X+44,Y+46);g.rotate(-.36+(S.cutting?Math.sin(gameClock*60)*.012:0));
+  g.drawImage(SAWS.bar.c,-11,-70);
+  if(S.rpm>.55){g.globalAlpha=.32*S.rpm;g.strokeStyle='#f0f2f5';g.lineWidth=1;g.beginPath();g.moveTo(-8.4,-2);g.lineTo(-4.6,-66);g.moveTo(8.4,-2);g.lineTo(4.6,-66);g.stroke();g.globalAlpha=1;}
+  for(let j=0;j<11;j++){      // левая рельса — звенья идут вверх, правая — вниз
+    const lp=(j*6+ph)%66,rp=(j*6+66-ph)%66,ly=-lp-2,ry=-rp-2,col=j&1?'#2a2e36':'#f0f2f5';
+    const hwL=6+((ly+69)/72)*4,hwR=6+((ry+69)/72)*4;
+    R(g,col,Math.round(-(hwL-1.6))-1,Math.round(ly),2,2);
+    R(g,col,Math.round(hwR-1.6)-1,Math.round(ry),2,2);
+  }
+  for(let k=0;k<4;k++){const th=Math.PI+((k+(ph/6)%1)/4)*Math.PI;R(g,k&1?'#2a2e36':'#f0f2f5',Math.round(Math.cos(th)*4.2-1),Math.round(-64.5+Math.sin(th)*4.2),2,2);}
+  g.restore();
+  // корпус и правая рука на задней рукояти
+  const bx=X+26,by=Y+34;
+  g.drawImage(SAWS.body.c,bx,by);
+  g.drawImage(SAWS.hand.c,bx+55,by+36);
+  // левая рука: пока мотор молчит — на ручке стартера (дёргает её), когда работает — на передней рукояти
+  const sx=bx+2,sy=by+36,pv=S.pv,hold=S.hold;
+  const rx=sx-3+(bx+17-sx)*hold,ry=sy-6+(by+2-sy+6)*hold;            // положение руки в покое
+  const hx=rx-(1-hold)*pv*(S.side>0?22:12),hy=ry+(1-hold)*pv*(S.side>0?26:34);
+  if(hold<.5){
+    g.strokeStyle='#e9dcb0';g.lineWidth=1;g.beginPath();g.moveTo(sx+1,sy+1);g.lineTo(Math.round(hx+9),Math.round(hy+13));g.stroke();
+    R(g,OL,Math.round(hx+6),Math.round(hy+11),7,5);R(g,'#d0342a',Math.round(hx+7),Math.round(hy+12),5,3);
+  }
+  g.drawImage(SAWS.hand.c,Math.round(hx),Math.round(hy));
+}
+/* пила на полу */
+IS.wp14=mkSpr(34,16,g=>{
+  PG(g,OL,[17,5,33,6,33,11,17,12]);PG(g,'#8d97a4',[18,6,32,7,32,10,18,11]);R(g,'#2a2e36',20,8,11,1);
+  for(let x=19;x<33;x+=3){R(g,'#f0f2f5',x,5,1,1);R(g,'#f0f2f5',x+1,11,1,1);}
+  PGO(g,'#e2711a',[2,5,8,3,18,3,19,12,16,14,4,14,2,10]);PG(g,'#ffa850',[3,6,8,4,17,4,17,6,4,7]);
+  R(g,'#17181d',2,1,6,2);R(g,'#2f343d',9,5,5,5);R(g,'#f3e3b0',8,11,8,2);
+});
+ITH.wp14=.3;
+ITEMDEF.wp14={use:()=>{
+  if(P.weapons[SAW_K])return false;
+  P.weapons[SAW_K]=true;equipNew(SAW_K);
+  return 'ПОЛУЧЕНО: '+WEAPONS[SAW_K].name+' — заведи мотор: '+sawComboText(P.saw.combo);
+},snd:'key',col:'#ffb02e'};
+/* звуки */
+Object.assign(SFX,{
+  sawPull(){const k=P.saw?P.saw.ci:0;noise(.22,.3,600,2600,'bandpass',0,1.5);for(let i=0;i<7;i++)tone('square',1500+k*80,1100+k*60,.012,.07,i*.026);tone('sawtooth',70+k*10,130+k*18,.2,.14,.1);noise(.05,.2,4000,1200,'highpass',.2);},
+  sawFail(){noise(.18,.28,500,2200,'bandpass',0,1.5);for(let i=0;i<5;i++)tone('square',1400-i*60,1000,.012,.06,i*.03);
+    tone('sawtooth',110,50,.1,.24,.14);tone('sawtooth',90,40,.1,.2,.26);noise(.08,.25,900,200,'lowpass',.14);noise(.07,.2,800,200,'lowpass',.27);},
+  sawStart(){
+    noise(.14,.3,700,2600,'bandpass',0,1.5);
+    tone('sawtooth',45,38,.1,.4,.06);tone('sawtooth',48,40,.1,.4,.17);tone('sawtooth',52,44,.1,.45,.26);
+    tone('sawtooth',50,160,.7,.45,.34);tone('square',25,80,.7,.3,.34);noise(.6,.35,300,3400,'bandpass',.34,.9);noise(.25,.3,6000,2000,'highpass',.4);},
+  sawStall(){tone('sawtooth',130,36,.55,.4);tone('square',65,24,.6,.3);noise(.5,.25,2200,200,'bandpass',0,1);
+    tone('sawtooth',60,36,.1,.3,.5);tone('sawtooth',44,30,.1,.28,.68);noise(.05,.25,500,150,'lowpass',.52);noise(.05,.2,500,150,'lowpass',.7);},
+  sawHit(){noise(.12,.3,3600,900,'bandpass',0,1.6);tone('sawtooth',210,90,.1,.18);noise(.06,.2,7000,2500,'highpass');},
+  sawWall(){noise(.13,.28,5200,1400,'highpass');tone('square',320,140,.07,.12);noise(.1,.2,2500,800,'bandpass',0,2);},
+  draw14(){noise(.12,.18,1500,500,'bandpass');tone('sine',90,55,.14,.22,.02);tone('square',240,140,.05,.1,.05);},
+  ready14(){tone('square',200,120,.05,.08);noise(.03,.14,3000,1200,'highpass');}
+});
+Object.assign(SFXV,{sawHit:[.1,.08],sawWall:[.1,.08],sawPull:[.06,.04]});
+Object.assign(SFXMIN,{sawHit:.08,sawWall:.08});
+Object.assign(PRI,{sawStart:3,sawStall:3});
+
 /* ---------- HUD ---------- */
-const el={rs:$('vRs'),amw:$('vAmW'),rb:$('rbar'),rbf:$('rbF'),xh:$('xh'),hm:$('hm'),hp:$('vHp'),ar:$('vAr'),am:$('vAm'),wn:$('wName'),dash:$('dashF'),kY:$('kY'),kT:$('kT'),kR:$('kR'),obj:$('obj'),fl:$('fl'),fl2:$('fl2'),boss:$('boss'),bossF:$('bossF'),slots:Array.from({length:14},(_,i)=>$('s'+i)),lock:$('lock'),hud:$('hud')};
+const el={rs:$('vRs'),amw:$('vAmW'),rb:$('rbar'),rbf:$('rbF'),xh:$('xh'),hm:$('hm'),hp:$('vHp'),ar:$('vAr'),am:$('vAm'),wn:$('wName'),dash:$('dashF'),kY:$('kY'),kT:$('kT'),kR:$('kR'),obj:$('obj'),fl:$('fl'),fl2:$('fl2'),boss:$('boss'),bossF:$('bossF'),slots:Array.from({length:NW},(_,i)=>$('s'+i)),lock:$('lock'),hud:$('hud'),wnm:$('wnm'),sh:$('sawhud'),shT:$('shT'),shC:$('shC'),shB:$('shB'),ars:$('ars')};
 const hc={};el.pu=$('pu');el.pv=$('pv');
 function setT(k,e,v){if(hc[k]!==v){hc[k]=v;e.textContent=v;}}
 function setC(k,e,v){if(hc[k]!==v){hc[k]=v;e.className=v;}}
@@ -3497,13 +3742,26 @@ function updateHUD(){
   if(state==='play'){el.xh.style.transform='scale('+(1+P.xh*.9).toFixed(2)+')';}
   if(P.hitT>0&&state==='play'){el.hm.style.opacity=clamp(P.hitT/.1,0,1).toFixed(2);el.hm.className=P.hitK?'k':'';}else el.hm.style.opacity=0;
   for(let i=0;i<NW;i++){
-    setT('st'+i,el.slots[i],SLOTKEY[i]+(isGun(i)?'+':'')+(P.weapons[i]?' '+(isMel(i)?SLOTTAG[i]:Math.floor(P.ammo[WEAPONS[i].ammo])):' —'));
+    setT('st'+i,el.slots[i],SLOTKEY[i]+(isGun(i)?'+':'')+(P.weapons[i]?' '+(isMel(i)?SLOTTAG[i]:isSaw(i)?(P.saw.run>0?Math.ceil(P.saw.run)+'с':SLOTTAG[i]):Math.floor(P.ammo[WEAPONS[i].ammo])):' —'));
     setC('sc'+i,el.slots[i],'slot'+(P.weapons[i]?' own':'')+(isGun(i)?' alt':'')+(P.cur===i?' act':''));
   }
+  // название оружия при смене / подборе
+  {const a=clamp(P.nameT/.6,0,1);setT('wnm',el.wnm,WEAPONS[P.cur].name);el.wnm.style.opacity=(state==='play'?a:0).toFixed(2);}
+  // подсказка заводки бензопилы / шкала мотора
+  {const S=P.saw,on=P.cur===SAW_K&&state==='play'&&P.low<.6;
+   el.sh.style.display=on?'block':'none';
+   if(on){
+     if(S.run>0){setT('shT',el.shT,'МОТОР РАБОТАЕТ · держи ЛКМ — пили');setT('shC',el.shC,'');el.shB.style.display='block';el.shB.firstChild.style.width=(S.run/SAW_TIME*100).toFixed(1)+'%';el.shB.firstChild.style.background=S.run<3?'#ff5a3c':'#ffb02e';hc.shk='';}
+     else{
+       setT('shT',el.shT,'ЗАВЕДИ «ДРУЖБУ» — дёргай стартер мышью:');el.shB.style.display='none';
+       const key=S.combo.join('')+'|'+S.ci+'|'+(S.fail>0?1:0);
+       if(hc.shk!==key){hc.shk=key;el.shC.innerHTML=S.combo.map((b,i)=>'<i class="tk '+b+(i<S.ci?' dn':i===S.ci?' nx':'')+(S.fail>0?' bad':'')+'">'+(b==='L'?'ЛКМ':'ПКМ')+'</i>').join('');}
+     }
+   }}
   setC('kY',el.kY,'key y'+(P.keys.y?' on':''));setC('kT',el.kT,'key t'+(P.keys.t?' on':''));setC('kR',el.kR,'key r'+(P.keys.r?' on':''));
   el.dash.style.width=((1-clamp(P.dashCD/1.5,0,1))*100).toFixed(0)+'%';
   setT('obj',el.obj,LV?LV.obj()+(stats.totalS?'  ·  секреты '+stats.secrets+'/'+stats.totalS:''):'');
-  {const pt=[];if(P.quad>0)pt.push('КВАД-УРОН '+Math.ceil(P.quad));if(P.god>0)pt.push('НЕУЯЗВИМОСТЬ '+Math.ceil(P.god));if(P.haste>0)pt.push('ТУРБО '+Math.ceil(P.haste));
+  {const pt=[];if(P.quad>0)pt.push('КВАД-УРОН '+Math.ceil(P.quad));if(P.god>0)pt.push('НЕУЯЗВИМОСТЬ '+Math.ceil(P.god));if(P.haste>0)pt.push('ТУРБО '+Math.ceil(P.haste));if(P.saw.run>0&&P.cur!==SAW_K)pt.push('«ДРУЖБА» ТАРАХТИТ '+Math.ceil(P.saw.run));
    setT('pu',el.pu,pt.join('   '));setC('pv',el.pv,'pv'+(P.god>0?' god':P.quad>0?' quad':P.haste>0?' haste':''));}
   el.fl.style.opacity=clamp(P.hurt*1.5,0,.9).toFixed(2);
   el.lock.style.opacity=P.lockT>0&&state==='play'?(.45+.4*Math.sin(gameClock*28)).toFixed(2):'0';   // снайпер целится в игрока
@@ -3552,9 +3810,13 @@ function showScr(id){
 }
 function requestLock(){if(!cv.requestPointerLock)return;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
 function exitLock(){if(document.exitPointerLock&&document.pointerLockElement)try{document.exitPointerLock();}catch(e){}}
-function resetPlayer(){P.hp=100;P.armor=0;P.weapons=[true,false,false,false,true,false,false,false,false,false,false,false,false,false];P.ammo=[50,0,0,0,0];P.clip=[0,0,0,0];P.cur=0;P.prevW=0;gunReset();P.rl=null;P.rlG=null;P.cyc=null;P.mel=null;P.low=0;P.swTo=-1;}
+function resetPlayer(){P.hp=100;P.armor=0;P.weapons=[true,false,false,false,true,false,false,false,false,false,false,false,false,false,false];P.ammo=[50,0,0,0,0];P.clip=[0,0,0,0];P.cur=0;P.prevW=0;P.saw=sawNew();P.nameT=0;loopStop('saw',.03);gunReset();P.rl=null;P.rlG=null;P.cyc=null;P.mel=null;P.low=0;P.swTo=-1;}
 function startGame(i){audioInit();resetPlayer();loadLevel(i||0);showScr(null);state='play';requestLock();}
-function pause(){if(state!=='play')return;state='pause';loopsOff();mouseDown=false;exitLock();showScr('scPause');}
+function fillArsenal(){
+  const box=el.ars;if(!box)return;
+  box.innerHTML=SLOTORD.map(k=>P.weapons[k]?'<span class="own'+(P.cur===k?' act':'')+'"><b>'+SLOTKEY[k]+'</b> '+WEAPONS[k].name+'</span>':'').join('');
+}
+function pause(){if(state!=='play')return;state='pause';loopsOff();mouseDown=false;exitLock();fillArsenal();showScr('scPause');}
 function resume(){if(state!=='pause')return;showScr(null);state='play';audioInit();requestLock();}
 function retry(){audioInit();const s=snap;loadLevel(levelIdx,s);showScr(null);state='play';requestLock();}
 function toggleMute(){muted=!muted;savePrefs();syncAudioUI();if(state==='play')msg(muted?'Звук выключен':'Звук включён');}
@@ -3589,7 +3851,7 @@ addEventListener('keydown',e=>{
   if(state==='play'){
     if(e.repeat)return;
     if(e.code==='KeyE')useKey();
-    else if(/^Digit[1-8]$/.test(e.code))slotKey(+e.code.slice(5));
+    else if(/^Digit[1-9]$/.test(e.code))slotKey(+e.code.slice(5));
     else if(e.code==='KeyQ'){if(P.weapons[P.prevW])switchTo(P.prevW);}
     else if(e.code==='Space')P.melBuf=.25;
     else if(e.code==='KeyR')startReload();
@@ -3601,7 +3863,11 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{keys[e.code]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouseDown=false;if(state==='play')pause();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause();});
-stage.addEventListener('mousedown',e=>{if(e.button!==0)return;if(state==='play'){mouseDown=true;P.melBuf=.25;if(!locked)requestLock();}});
+stage.addEventListener('mousedown',e=>{
+  if(e.button===2){if(state==='play')sawClick(2);return;}   // ПКМ нужна только для заводки бензопилы
+  if(e.button!==0)return;
+  if(state==='play'){mouseDown=true;P.melBuf=.25;if(!locked)requestLock();sawClick(0);}
+});
 addEventListener('mouseup',e=>{if(e.button===0)mouseDown=false;});
 addEventListener('mousemove',e=>{
   if(locked&&state==='play')P.a+=clamp(e.movementX||0,-250,250)*.0022;
