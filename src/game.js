@@ -457,7 +457,16 @@ const ES={
 // значки над головой врага: «?» — подозревает/ищет, «!» — заметил игрока
 const IC={
   q:mkSpr(8,12,g=>{R(g,'#000',1,0,6,2);R(g,'#ffd23a',2,1,4,1);R(g,'#ffd23a',5,2,2,3);R(g,'#ffd23a',3,5,3,2);R(g,'#ffd23a',3,7,2,2);R(g,'#ffd23a',3,10,2,2);R(g,'#000',2,9,4,1);}),
-  ex:mkSpr(8,12,g=>{R(g,'#000',2,0,4,9);R(g,'#ff3a2a',3,1,2,7);R(g,'#000',2,10,4,2);R(g,'#ff3a2a',3,10,2,2);})
+  ex:mkSpr(8,12,g=>{R(g,'#000',2,0,4,9);R(g,'#ff3a2a',3,1,2,7);R(g,'#000',2,10,4,2);R(g,'#ff3a2a',3,10,2,2);}),
+  // оглушение: три искры-звезды кружатся над головой (4 кадра)
+  st:[0,1,2,3].map(f=>mkSpr(24,8,g=>{
+    for(let i=0;i<3;i++){
+      const a=f*Math.PI/6+i*TAU/3,x=12+Math.cos(a)*8,y=4+Math.sin(a)*2,front=Math.sin(a)>0;
+      R(g,'#000',Math.round(x)-2,Math.round(y)-1,5,3);R(g,'#000',Math.round(x)-1,Math.round(y)-2,3,5);
+      R(g,front?'#ffe85a':'#c9a020',Math.round(x)-1,Math.round(y),3,1);R(g,front?'#ffe85a':'#c9a020',Math.round(x),Math.round(y)-1,1,3);
+      R(g,'#fff',Math.round(x),Math.round(y),1,1);
+    }
+  }))
 };
 
 /* --- предметы и декор --- */
@@ -875,9 +884,9 @@ const DIFFS=[
   {id:'easy',name:'ЛЁГКИЙ',desc:'Враги слабее бьют, дольше реагируют, хуже видят и слышат, быстро теряют след. Больше аптечек и патронов.',
     dmg:.6,hp:.8,react:1.45,aim:1.7,sight:.8,hear:.7,cd:1.3,spd:.9,lose:3.5,tact:0,pick:1.35,share:0,projSpd:.85},
   {id:'normal',name:'НОРМАЛЬНЫЙ',desc:'Базовый баланс. Враги идут на звук, ищут тебя после потери цели, бегуны иногда заходят с фланга.',
-    dmg:1,hp:1,react:1,aim:1,sight:1,hear:1,cd:1,spd:1,lose:6,tact:.35,pick:1,share:0,projSpd:1},
+    dmg:1,hp:1,react:1,aim:1,sight:1,hear:1,cd:1,spd:1,lose:6,tact:.5,pick:1,share:.3,projSpd:1},
   {id:'hard',name:'СЛОЖНЫЙ',desc:'Быстрее замечают и точнее целятся, чаще обходят и прячутся за укрытиями, дольше ищут. Ресурсов меньше.',
-    dmg:1.25,hp:1.15,react:.8,aim:.7,sight:1.1,hear:1.2,cd:.85,spd:1.08,lose:8,tact:.7,pick:.9,share:.5,projSpd:1.1},
+    dmg:1.25,hp:1.15,react:.8,aim:.7,sight:1.1,hear:1.2,cd:.85,spd:1.08,lose:8,tact:.75,pick:.9,share:.6,projSpd:1.1},
   {id:'nightmare',name:'КОШМАР',desc:'Слышат далеко, реагируют мгновенно, но всё равно телеграфируют удары. Тактика, связь между врагами, мало ресурсов.',
     dmg:1.5,hp:1.3,react:.65,aim:.5,sight:1.2,hear:1.4,cd:.72,spd:1.15,lose:11,tact:1,pick:.8,share:1,projSpd:1.2}
 ];
@@ -1236,7 +1245,7 @@ function loadLevel(i,restore){
   const mc=$('mini');mc.width=MW*3;mc.height=MH*3;
   $('boss').style.display='none';
   msgBox.innerHTML='';msg(def.name);if(stats.totalS)msg('Секретов на уровне: '+stats.totalS);
-  computeFlow();
+  computeFlow();NAV.ok=false;NAV.t=0;
 }
 
 /* ---------- клетки, коллизии, лучи ---------- */
@@ -1513,7 +1522,7 @@ function damageEnemy(e,amt,opt){
   if(!(opt&&opt.quiet))sfxAt('hit',e.x,e.y);
   if(opt&&!opt.quiet){   // удар ближнего боя: гарантированная реакция — оглушение, отбрасывание, срыв атаки (кроме босса)
     if(e.type!=='boss'){
-      e.stun=Math.max(e.stun,opt.stun*(e.d.hp>200?.5:1));e.atk=0;e.wind=0;e.slam=0;e.burst=0;
+      e.stun=Math.max(e.stun,opt.stun*(e.d.hp>200?(opt.saw?.6:.5):1));e.atk=0;e.wind=0;e.slam=0;e.burst=0;e.cd=Math.max(e.cd,opt.saw?.35:0);if(opt.saw){e.stunFx=gameClock;}
       e.kx=opt.ux*opt.kb*7;e.ky=opt.uy*opt.kb*7;
     }
   }else if(e.d.pc&&Math.random()<e.d.pc*Math.min(1,amt/12)){e.stun=.22;e.atk=0;e.wind=0;e.slam=0;e.burst=0;}
@@ -1540,15 +1549,16 @@ function updatePlayer(dt){
   const cs=Math.cos(p.a),sn=Math.sin(p.a);
   let ix=cs*fw-sn*st,iy=sn*fw+cs*st;const il=Math.hypot(ix,iy);if(il>0){ix/=il;iy/=il;}
   const k=Math.min(1,dt*12);
-  const ms=4.3*(p.haste>0?1.4:1);p.vx+=(ix*ms-p.vx)*k;p.vy+=(iy*ms-p.vy)*k;
+  const sawSp=p.cur===SAW_K?SAW_SPEED:1;   // «Дружба» в руках: +15% к скорости
+  const ms=4.3*(p.haste>0?1.4:1)*sawSp;p.vx+=(ix*ms-p.vx)*k;p.vy+=(iy*ms-p.vy)*k;
   if(p.dashCD>0)p.dashCD-=dt;
   if(p.inv>0)p.inv-=dt;
   let vx=p.vx,vy=p.vy;
-  if(p.dashT>0){p.dashT-=dt;vx=p.dx*13;vy=p.dy*13;p.vx=p.dx*5;p.vy=p.dy*5;}
+  if(p.dashT>0){p.dashT-=dt;vx=p.dx*13*sawSp;vy=p.dy*13*sawSp;p.vx=p.dx*5*sawSp;p.vy=p.dy*5*sawSp;}
   const steps=Math.max(1,Math.ceil(Math.hypot(vx,vy)*dt/.2));
   for(let s=0;s<steps;s++)moveBy(p,vx*dt/steps,vy*dt/steps,.25,1,false);
   const spd=Math.hypot(p.vx,p.vy);
-  p.bobA+=((spd>.5?clamp(spd/4.3,.35,1.1):0)-p.bobA)*Math.min(1,dt*8);
+  p.bobA+=((spd>.5?clamp(spd/(4.3*sawSp),.35,1.1):0)-p.bobA)*Math.min(1,dt*8);
   p.bobT+=dt*spd*1.9;
 }
 function tryDash(){
@@ -2936,8 +2946,7 @@ function nextFromField(e,f){
   return bx<0?null:[bx+.5,by+.5];
 }
 function walkTo(e,tx,ty,sp,dt){
-  let vx=tx-e.x,vy=ty-e.y;const l=Math.hypot(vx,vy)||1;vx/=l;vy/=l;
-  const ox=e.x,oy=e.y;enemyMove(e,vx*sp*dt,vy*sp*dt);e.walk+=Math.hypot(e.x-ox,e.y-oy)*1.3;
+  steerMove(e,tx-e.x,ty-e.y,sp,dt);
 }
 /* ближайшая проходимая клетка к точке (для неточных «звуковых» целей) */
 function snapWalk(x,y){
@@ -2954,7 +2963,7 @@ function goTo(e,tx,ty,sp,dt){
   const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy);
   if(d<.2)return true;
   let mx=tx,my=ty;
-  if(!(d<2.2&&hasLOS(e.x,e.y,tx,ty))){const c=nextFromField(e,fieldAt(Math.floor(tx),Math.floor(ty)));if(c){mx=c[0];my=c[1];}}
+  if(!(d<2.2&&clearLine(e.x,e.y,tx,ty,e.r+.04))){const c=flowAim(e,fieldAt(Math.floor(tx),Math.floor(ty)));if(c){mx=c[0];my=c[1];}}
   walkTo(e,mx,my,sp,dt);e.face=turnTo(e.face,Math.atan2(my-e.y,mx-e.x),6*dt);
   return false;
 }
@@ -3032,6 +3041,179 @@ function shootAt(e,speed,dmg,kind,off,splash){
   shootAng(e,a,speed,dmg,kind,splash);
 }
 
+/* ---- групповая тактика: враги окружают игрока, держат дистанцию друг от друга и не упираются в стены ----
+   Каждые ~0.3 с каждому врагу в бою назначается «слот» — точка на кольце вокруг игрока (радиус зависит от роли).
+   Слоты разносятся равномерно по кругу (окружение), точки не могут быть ближе друг к другу минимального зазора (нет «кучи»),
+   недоступные места (стены, нет прямой видимости) заменяются соседними. Бегуны: только несколько «атакующих» на внутреннем кольце,
+   остальные кружат снаружи и подходят, когда место освободится. Движение: огибание игрока по дуге, расталкивание соседей,
+   «усы» перед лицом (поворот от стены), срезание углов по полю пути и детектор застревания. */
+const SLOT_RINGS={runner:[1.05,2.4],gunner:[6.5],drone:[5.2],heavy:[5.2],sniper:[11],commander:[9]};
+const SLOT_MINR={runner:.85,gunner:2.6,drone:2.6,heavy:2.6,sniper:5,commander:4};
+const SLOT_GAP={runner:.95,gunner:1.7,drone:1.7,heavy:2.2,sniper:3,commander:2.6};
+const SURROUND={easy:.45,normal:.8,hard:1,nightmare:1};     // насколько полно враги расходятся по кругу
+const MELEE_TOK={easy:2,normal:3,hard:3,nightmare:4};       // сколько бегунов одновременно атакуют вплотную
+let slotT=0;
+/* свободен ли путь для тела радиуса r: проверяем углы квадрата тела вдоль отрезка (точнее луча видимости — не цепляет углы стен) */
+function clearLine(x1,y1,x2,y2,r){
+  const dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy),n=Math.max(1,Math.ceil(d/.14));
+  for(let i=0;i<=n;i++){
+    const x=x1+dx*i/n,y=y1+dy*i/n;
+    if(solidQ(Math.floor(x-r),Math.floor(y-r))||solidQ(Math.floor(x+r),Math.floor(y-r))||solidQ(Math.floor(x-r),Math.floor(y+r))||solidQ(Math.floor(x+r),Math.floor(y+r)))return false;
+  }
+  return true;
+}
+function slotRadius(a,r,minR){
+  const wd=rayDist(P.x,P.y,Math.cos(a),Math.sin(a),r+.6);
+  if(wd>=r+.6)return r;
+  const rr=wd-.55;return rr>=minR?rr:0;
+}
+function pickSlot(e,ideal,ringIdx,taken,maxK){
+  const step=TAU/24,rings=SLOT_RINGS[e.type],minR=SLOT_MINR[e.type],gap=SLOT_GAP[e.type];
+  for(const ri of ringIdx){
+    for(let k=0;k<=maxK;k++){
+      for(let q=0;q<(k?2:1);q++){
+        const a=ideal+(q?-1:1)*e.fl*k*step;
+        const rr=slotRadius(a,rings[ri],minR);if(!rr)continue;
+        const x=P.x+Math.cos(a)*rr,y=P.y+Math.sin(a)*rr;
+        if(!canStand(x,y,e.r+.05,0,e.d.fly)||!hasLOS(P.x,P.y,x,y))continue;
+        let ok=true;
+        for(const t of taken){if(t.fly===e.d.fly&&Math.hypot(t.x-x,t.y-y)<Math.max(gap,t.gap)){ok=false;break;}}
+        if(ok){taken.push({x,y,fly:e.d.fly,gap});return{a,r:rr,ring:ri};}
+      }
+    }
+  }
+  return null;
+}
+function assignSlots(dt){
+  slotT-=dt;if(slotT>0)return;slotT=.28;
+  const melee=[],ranged=[];
+  for(const e of enemies){
+    if(e.dead||e.type==='boss'||e.state!=='chase'||!SLOT_RINGS[e.type]||Math.hypot(e.x-P.x,e.y-P.y)>26){e.slot=null;continue;}
+    e.sa=Math.atan2(e.y-P.y,e.x-P.x);e.pd=Math.hypot(e.x-P.x,e.y-P.y);
+    (e.type==='runner'?melee:ranged).push(e);
+  }
+  const taken=[],sf=SURROUND[D.id]||.8;
+  for(const g of [melee,ranged]){
+    const n=g.length;if(!n)continue;
+    g.sort((a,b)=>a.sa-b.sa);
+    let base=0;
+    if(n>1){let sx=0,sy=0;for(let i=0;i<n;i++){const b=g[i].sa-i*TAU/n;sx+=Math.cos(b);sy+=Math.sin(b);}base=Math.atan2(sy,sx);}
+    const tokens=new Set();
+    if(g===melee){g.slice().sort((a,b)=>a.pd-b.pd).slice(0,MELEE_TOK[D.id]||3).forEach(e=>tokens.add(e));}
+    // ближние выбирают место первыми — им достаются лучшие точки
+    const order=g.map((e,i)=>({e,i})).sort((a,b)=>a.e.pd-b.e.pd);
+    for(const {e,i} of order){
+      let ideal=n>1?e.sa+angDiff(base+i*TAU/n,e.sa)*sf:e.sa+e.fl*.55*sf*Math.min(1,e.pd/4);
+      let rings;
+      if(g===melee)rings=tokens.has(e)?[0,1]:[1,0];else rings=[0];
+      const prev=e.slot;
+      e.slot=pickSlot(e,ideal,rings,taken,12)||(prev&&prev.keep?prev:null);
+    }
+  }
+}
+function slotNow(e){
+  const sl=e.slot;let r=sl.r;
+  for(let i=0;i<5;i++){
+    const x=P.x+Math.cos(sl.a)*r,y=P.y+Math.sin(sl.a)*r;
+    if(canStand(x,y,e.r*.9,0,e.d.fly))return[x,y];
+    r=Math.max(.7,r-.5);
+  }
+  return[P.x,P.y];
+}
+/* ---- рулевое управление: расталкивание, «усы», застревание ---- */
+function steerMove(e,mx,my,sp,dt,noSep){
+  let l=Math.hypot(mx,my);if(l<1e-4)return;mx/=l;my/=l;
+  if(!noSep){
+    let sx=0,sy=0;
+    for(const o of enemies){
+      if(o===e||o.dead||o.d.fly!==e.d.fly)continue;
+      const ox=e.x-o.x,oy=e.y-o.y,rr=e.r+o.r+.6,d2=ox*ox+oy*oy;
+      if(d2>=rr*rr||d2<1e-6)continue;
+      const d=Math.sqrt(d2),w=1-d/rr;sx+=ox/d*w;sy+=oy/d*w;
+    }
+    mx+=sx*1.8;my+=sy*1.8;
+    l=Math.hypot(mx,my);if(l<.22)return;mx/=l;my/=l;
+  }
+  if(e.unstick>0){e.unstick-=dt;const c=Math.cos(1.1*e.fl),sn=Math.sin(1.1*e.fl),tx=mx*c-my*sn;my=mx*sn+my*c;mx=tx;}
+  let ang=Math.atan2(my,mx);const pr=e.r+.45;
+  if(!canStand(e.x+Math.cos(ang)*pr,e.y+Math.sin(ang)*pr,e.r,2,e.d.fly)){
+    for(const da of [.55,-.55,1.1,-1.1,1.7,-1.7]){   // упёрся в стену — берём ближайший свободный угол
+      const a2=ang+da*e.fl;
+      if(canStand(e.x+Math.cos(a2)*pr,e.y+Math.sin(a2)*pr,e.r,0,e.d.fly)){ang=a2;break;}
+    }
+  }else{                                              // боковые усы: не жмёмся вдоль стены
+    const wl=e.r+.32,bl=!canStand(e.x+Math.cos(ang-.75)*wl,e.y+Math.sin(ang-.75)*wl,e.r*.8,0,e.d.fly),br=!canStand(e.x+Math.cos(ang+.75)*wl,e.y+Math.sin(ang+.75)*wl,e.r*.8,0,e.d.fly);
+    if(bl&&!br)ang+=.3;else if(br&&!bl)ang-=.3;
+  }
+  const ox=e.x,oy=e.y;
+  enemyMove(e,Math.cos(ang)*sp*dt,Math.sin(ang)*sp*dt);
+  const mv=Math.hypot(e.x-ox,e.y-oy);e.walk+=mv*1.3;
+  // застревание: за 0.6 с шагали, а чистое смещение (не дрожание на месте) мизерное — пробуем обойти другой стороной
+  if(e.stkT===undefined||e.stkT<0){e.stkT=0;e.stkX=ox;e.stkY=oy;e.stkW=0;}
+  e.stkT+=dt;e.stkW+=sp*dt;
+  if(e.stkT>=.6){
+    if(e.stkW>.3&&Math.hypot(e.x-e.stkX,e.y-e.stkY)<e.stkW*.3){e.unstick=1.1;e.fl=-e.fl;}
+    e.stkT=-1;
+  }
+}
+function flowStep(cx,cy,f){
+  let best=f[cy*MW+cx],bx=-1,by=-1;if(best>=INF)return null;
+  for(let k=0;k<8;k++){
+    const nx=cx+DX8[k],ny=cy+DY8[k];if(nx<0||ny<0||nx>=MW||ny>=MH)continue;
+    const nv=f[ny*MW+nx];if(nv>=best)continue;
+    if(k>=4&&(!walkCell(cx+DX8[k],cy)||!walkCell(cx,cy+DY8[k])))continue;
+    best=nv;bx=nx;by=ny;
+  }
+  return bx<0?null:[bx,by];
+}
+/* точка на пути по полю расстояний: идём по градиенту и «срезаем углы», пока путь до клетки чист с запасом на радиус */
+function flowAim(e,f){
+  let cx=Math.floor(e.x),cy=Math.floor(e.y),out=null;
+  if(cx<0||cy<0||cx>=MW||cy>=MH)return null;
+  for(let i=0;i<6;i++){
+    const n=flowStep(cx,cy,f);if(!n)break;
+    cx=n[0];cy=n[1];const px=cx+.5,py=cy+.5;
+    if(i===0||clearLine(e.x,e.y,px,py,e.r+.04))out=[px,py];else break;
+  }
+  return out;
+}
+function segDist(px,py,x1,y1,x2,y2){
+  const dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy;if(l2<1e-6)return Math.hypot(px-x1,py-y1);
+  const t=clamp(((px-x1)*dx+(py-y1)*dy)/l2,0,1);return Math.hypot(px-(x1+dx*t),py-(y1+dy*t));
+}
+/* движение боевого врага к своему слоту; true — на месте */
+function tacticalMove(e,dt,sp,o){
+  o=o||{};
+  const sl=e.slot,rx=e.x-P.x,ry=e.y-P.y,rd=Math.hypot(rx,ry)||.001,al=Math.atan2(ry,rx);
+  let mx=0,my=0,arrived=false;
+  const wr=sl?sl.r:(o.want||1);
+  let tx=P.x,ty=P.y;if(sl){const q=slotNow(e);tx=q[0];ty=q[1];}
+  const dx=tx-e.x,dy=ty-e.y,dd=Math.hypot(dx,dy)||.001;
+  if(e.unstick>0){
+    const aim=flowAim(e,flow);
+    mx=aim?aim[0]-e.x:-rx;my=aim?aim[1]-e.y:-ry;
+  }else if(sl?dd<.35:rd<=wr+.35){
+    arrived=true;
+  }else{
+    const clear=clearLine(e.x,e.y,tx,ty,e.r+.04);
+    const cross=sl&&segDist(P.x,P.y,e.x,e.y,tx,ty)<Math.max(wr*.7,1.1);
+    if(sl&&e.los&&(rd<wr*1.9+1.2||cross)){          // вблизи игрока — по дуге вокруг него, а не сквозь него
+      const d=angDiff(sl.a,al),tang=clamp(Math.abs(d)*rd/.9,0,1),s=d>=0?1:-1;
+      const rdes=Math.abs(d)>.9?Math.max(wr,Math.min(rd,3.2)):wr,rs=clamp((rdes-rd)/1.0,-1,1);
+      mx=-Math.sin(al)*s*tang+Math.cos(al)*rs;my=Math.cos(al)*s*tang+Math.sin(al)*rs;
+      if(Math.hypot(mx,my)<.12)arrived=true;
+    }else if(clear){mx=dx;my=dy;}
+    else{const aim=flowAim(e,flow);if(aim){mx=aim[0]-e.x;my=aim[1]-e.y;}else{mx=dx;my=dy;}}
+  }
+  if(o.min&&rd<o.min&&e.los){mx+=Math.cos(al)*1.6;my+=Math.sin(al)*1.6;arrived=false;}   // слишком близко — отступить
+  if(arrived&&o.strafe){
+    e.strafeT-=dt;if(e.strafeT<=0){e.strafeT=1+Math.random()*1.8;e.strafe=-e.strafe;}
+    mx=-Math.sin(al)*e.strafe;my=Math.cos(al)*e.strafe;sp*=.5;arrived=false;
+  }
+  if(!arrived)steerMove(e,mx,my,sp,dt);
+  return arrived;
+}
+
 /* ---- роли ---- */
 // БЕГУН: быстрый, заходит с фланга дугой, перед укусом останавливается и визжит пилами (телеграф), урон — в конце замаха и только при прямой видимости
 function aiRunner(e,dt,dist,ux,uy,sp){
@@ -3041,14 +3223,8 @@ function aiRunner(e,dt,dist,ux,uy,sp){
   }
   if(!e.los){if(e.wind<=0)moveNoLOS(e,dt,sp);return;}
   if(dist>.8){
-    let mx=ux,my=uy;
-    if(dist>2.5){
-      const z=Math.sin(e.t*5+e.zig)*.6;mx+=-uy*z;my+=ux*z;
-      const fb=D.tact*.6*e.fl*clamp((dist-3)/6,0,1);mx+=-uy*fb;my+=ux*fb;   // обход с фланга
-    }
-    const m=Math.hypot(mx,my)||1;mx/=m;my/=m;
-    const k=e.wind>0?.15:(e.atk>0?.3:1),ox=e.x,oy=e.y;
-    enemyMove(e,mx*sp*k*dt,my*sp*k*dt);e.walk+=Math.hypot(e.x-ox,e.y-oy)*1.3;
+    const k=e.wind>0?.15:(e.atk>0?.3:1);
+    tacticalMove(e,dt,sp*k,{want:.9,strafe:!!(e.slot&&e.slot.ring===1)});
   }
   if(dist<1.25&&e.cd<=0&&e.wind<=0){e.wind=tele(.3);e.atk=e.wind+.12;sfxAt('sawRev',e.x,e.y);}
 }
@@ -3056,11 +3232,7 @@ function aiRunner(e,dt,dist,ux,uy,sp){
 function aiGunner(e,dt,dist,ux,uy,sp){
   if(e.wind>0){e.wind-=dt;if(e.wind<=0){shootAt(e,8.5,9,'bolt',0);e.cd=(1.1+Math.random()*1.0)*D.cd;}}
   if(e.los&&dist<15){
-    e.strafeT-=dt;if(e.strafeT<=0){e.strafeT=1+Math.random()*1.6;e.strafe=-e.strafe;}
-    let mx=0,my=0;if(dist<4){mx=-ux;my=-uy;}else if(dist>9){mx=ux;my=uy;}
-    const sk=.7*(1+D.tact*.35);mx+=-uy*e.strafe*sk;my+=ux*e.strafe*sk;
-    const s=sp*(e.wind>0?.15:.8),ox=e.x,oy=e.y;
-    enemyMove(e,mx*s*dt,my*s*dt);e.walk+=Math.hypot(e.x-ox,e.y-oy)*1.3;
+    tacticalMove(e,dt,sp*(e.wind>0?.15:.85),{want:6.5,min:3.6,strafe:true});
     if(e.cd<=0&&e.wind<=0){e.wind=tele(.4);e.atk=e.wind;sfxAt('gunCharge',e.x,e.y);}
   }else moveNoLOS(e,dt,sp);
 }
@@ -3069,9 +3241,7 @@ function aiDrone(e,dt,dist,ux,uy,sp){
   if(e.wind>0){e.wind-=dt;if(e.wind<=0){e.burst=2;e.burstT=0;e.cd=(2+Math.random()*.8)*D.cd;}}
   if(e.burst>0){e.burstT-=dt;if(e.burstT<=0){shootAt(e,9,6,'bolt',0);e.burst--;e.burstT=.17;e.atk=.16;}}
   if(e.los&&dist<16){
-    let mx=0,my=0;if(dist<3.5){mx=-ux;my=-uy;}else if(dist>6){mx=ux;my=uy;}
-    const s=Math.sin(e.t*1.7+e.zig);mx+=-uy*s*.9;my+=ux*s*.9;
-    enemyMove(e,mx*sp*dt,my*sp*dt);
+    tacticalMove(e,dt,sp,{want:5.2,min:3.4,strafe:true});
     if(e.cd<=0&&e.burst<=0&&e.wind<=0){e.wind=tele(.3);e.atk=e.wind;sfxAt('droneCharge',e.x,e.y);}
   }else moveNoLOS(e,dt,sp);
 }
@@ -3097,7 +3267,7 @@ function aiHeavy(e,dt,dist,ux,uy,sp){
   if(!e.los){if(!busy())moveNoLOS(e,dt,sp);return;}
   if(dist<1.8&&e.cd<=0&&!busy()){e.slam=tele(.65);e.atk=e.slam;sfxAt('slamWind',e.x,e.y);}
   else if(dist<14){
-    if(dist>5&&!busy()){const ox=e.x,oy=e.y;enemyMove(e,ux*sp*dt,uy*sp*dt);e.walk+=Math.hypot(e.x-ox,e.y-oy)*1.1;}
+    if(dist>4.6&&!busy())tacticalMove(e,dt,sp,{want:5});
     if(e.cd<=0&&!busy()&&dist>2){e.wind=tele(.7);e.atk=e.wind;sfxAt('rocketWind',e.x,e.y);}
   }else if(!busy())moveNoLOS(e,dt,sp);
 }
@@ -3136,7 +3306,7 @@ function aiSniper(e,dt,dist,ux,uy,sp){
     return;
   }
   if(e.los){
-    if(dist<4.5){const ox=e.x,oy=e.y;enemyMove(e,-ux*sp*dt,-uy*sp*dt);e.walk+=Math.hypot(e.x-ox,e.y-oy)*1.3;}   // не подпускает вплотную
+    if(dist<4.5)steerMove(e,-ux,-uy,sp,dt);   // не подпускает вплотную
     if(e.cd<=0){e.wind=tele(.95);e.atk=e.wind;e.aimA=Math.atan2(uy,ux);sfxAt('snipeLock',e.x,e.y);}
   }else moveNoLOS(e,dt,sp);
 }
@@ -3157,10 +3327,7 @@ function aiCommander(e,dt,dist,ux,uy,sp){
   if(e.wind>0){e.wind-=dt;e.atk=Math.max(e.atk,.1);if(e.wind<=0){rally(e);e.rcd=9*D.cd;}}
   if(e.burst>0){e.burstT-=dt;if(e.burstT<=0){shootAt(e,7,6,'pulse',0);e.burst=0;e.cd=2.4*D.cd;}}
   if(!e.los){if(e.wind<=0)moveNoLOS(e,dt,sp*.9);return;}
-  let mx=0,my=0;if(dist<6){mx=-ux;my=-uy;}else if(dist>11){mx=ux;my=uy;}
-  e.strafeT-=dt;if(e.strafeT<=0){e.strafeT=1.2+Math.random()*1.5;e.strafe=-e.strafe;}
-  mx+=-uy*e.strafe*.6;my+=ux*e.strafe*.6;
-  const s=sp*(e.wind>0?.2:1);enemyMove(e,mx*s*dt,my*s*dt);
+  tacticalMove(e,dt,sp*(e.wind>0?.2:1),{want:9,min:6,strafe:true});
   if(e.rcd<=0&&e.wind<=0&&e.burst<=0){e.wind=tele(.7);e.atk=e.wind;sfxAt('rallyWind',e.x,e.y);}
   else if(e.cd<=0&&e.wind<=0&&e.burst<=0&&dist>3){e.burst=1;e.burstT=tele(.5);e.atk=e.burstT;sfxAt('droneCharge',e.x,e.y);}
 }
@@ -3612,13 +3779,14 @@ function update(dt){
     updatePlayer(dt);updateWeapon(dt);
     const pc=Math.floor(P.y)*MW+Math.floor(P.x);
     flowT-=dt;if(pc!==flowCell||flowT<=0){flowCell=pc;flowT=.5;computeFlow();}
-    updateItems();checkTriggers();envUpdate(dt);
+    updateItems();checkTriggers();envUpdate(dt);navUpdate(dt);
     const px=Math.floor(P.x),py=Math.floor(P.y);
     for(let y=py-3;y<=py+3;y++)for(let x=px-3;x<=px+3;x++)if(x>=0&&y>=0&&x<MW&&y<MH)explored[y*MW+x]=1;
   }else if(state==='dying'){
     dyingT+=dt;if(dyingT>1.5){state='dead';showScr('scDead');}
   }
   updateDoors(dt);
+  if(state==='play')assignSlots(dt);
   for(const e of enemies)updateEnemy(e,dt);
   separateEnemies();
   updateProjs(dt);updateFx(dt);gunWorldUpdate(dt);
@@ -3721,11 +3889,12 @@ function collectSprites(){
     let lift=0;
     if(d.fly)lift=e.dead?Math.max(0,d.lift-e.deathT*.8):d.lift+Math.sin(e.t*2.5)*.03;
     else if(e.type==='boss'&&!e.dead)lift=.14+Math.sin(e.t*2)*.05;
-    sprList.push({x:e.x,y:e.y,spr,h:d.sc,lift,fb:false,tint:e.pain>0?95*Math.min(1,e.pain/.12):(e.burn>0?30+24*Math.sin(gameClock*30):(e.bm&&e.bm.enr&&!e.dead?18+16*Math.sin(gameClock*9):0))});
+    sprList.push({x:e.x,y:e.y,spr,h:d.sc,lift,fb:false,tint:e.pain>0?95*Math.min(1,e.pain/.12):(e.stun>0&&!e.dead?26:0)||(e.burn>0?30+24*Math.sin(gameClock*30):(e.bm&&e.bm.enr&&!e.dead?18+16*Math.sin(gameClock*9):0))});
     if(e.bm&&!e.dead){   // оболочки босса: щит (неуязвим) и броня (почти неуязвим)
       const m=e.bm.mode,sh=m==='roar'||m==='inter',ar=m==='arm';
       if(sh||ar){const h=d.sc*(sh?1.5:1.3),ov={x:e.x,y:e.y,spr:sh?BSHIELD:BARMOR,h,lift:lift+d.sc*.5-h/2,fb:true,tint:0,off:.08};sprList.push(ov);if(e.bm.hitT>0)sprList.push(Object.assign({},ov,{off:.09}));}
     }
+    if(!e.dead&&e.stun>.04)sprList.push({x:e.x,y:e.y,spr:IC.st[Math.floor(gameClock*14)&3],h:.17,lift:lift+d.sc+.02,fb:true,tint:0});
     if(!e.dead&&(e.state==='investigate'||e.state==='search'||(e.state==='chase'&&e.react>0)))sprList.push({x:e.x,y:e.y,spr:e.state==='chase'?IC.ex:IC.q,h:.2,lift:lift+d.sc+.04,fb:true,tint:0});
   }
   for(const q of projs){
@@ -3841,7 +4010,7 @@ function render(){
    После заводки пила работает SAW_TIME секунд ОБЩЕГО времени — таймер идёт, даже если в руках другое оружие:
    вернулся к пиле — она ещё тарахтит (если не успела заглохнуть). Пока ЛКМ/Пробел зажаты — пилит всё перед собой.
    ===================================================================== */
-const SAW_K=14,SAW_TIME=15,SAW_TICK=.1,SAW_DMG=11,SAW_RANGE=1.55,SAW_ARC=1.1,SAW_PULL_IN=.07,SAW_PULL_OUT=.16;
+const SAW_K=14,SAW_TIME=15,SAW_TICK=.1,SAW_DMG=14,SAW_STUN=.55,SAW_SPEED=1.15,SAW_RANGE=1.55,SAW_ARC=1.1,SAW_PULL_IN=.07,SAW_PULL_OUT=.16;
 const isSaw=k=>k===SAW_K;
 WEAPONS.push({name:'БЕНЗОПИЛА «ДРУЖБА»',ammo:-1,saw:true});
 HOLS.push(.2);DRAWT.push(.42);
@@ -3932,7 +4101,7 @@ function sawCut(){
   };
   for(const e of enemies){
     if(e.dead)continue;const u=inZone(e);if(!u)continue;
-    any=true;damageEnemy(e,SAW_DMG*(.9+rnd()*.2),{kb:.1,stun:.2,ux:u[0],uy:u[1]});
+    any=true;damageEnemy(e,SAW_DMG*(.9+rnd()*.2),{kb:.1,stun:SAW_STUN,saw:1,ux:u[0],uy:u[1]});
     addFx(SPARK,e.x-u[0]*e.r,e.y-u[1]*e.r,.4,.22,.2);
     p.hitK=e.dead;p.hitT=.14;if(e.dead)sfx('killmark');
   }
@@ -4061,8 +4230,113 @@ Object.assign(SFXV,{sawHit:[.1,.08],sawWall:[.1,.08],sawPull:[.06,.04]});
 Object.assign(SFXMIN,{sawHit:.08,sawWall:.08});
 Object.assign(PRI,{sawStart:3,sawStall:3});
 
+/* ---------- навигатор: стрелка к следующей цели ----------
+   Цель выбирается по состоянию миссии (ключи, рычаги, босс, выход, активная волна врагов). Дальше — поиск пути (волновой алгоритм
+   от цели; двери проходимы, секретные двери и кислота/лава — нет; телепорты — рёбра графа). Стрелка смотрит не прямо на цель,
+   а на ближайший видимый участок пути, поэтому ведёт вокруг стен и через телепорты. Расстояние — длина пути в метрах (клетках). */
+const NAV={ok:false,label:'',ax:0,ay:0,dist:0,here:false,t:0,key:''};
+let navD=null,navQ=null,navRev=null;
+const _pts=a=>a.filter(Boolean);
+function itemPts(type){const r=[];for(const it of items)if(!it.taken&&it.type===type)r.push([it.x,it.y]);return r;}
+const swPts=i=>{const s=switches[i];return s&&!s.on?[[s.x+.5,s.y+.5]]:[];};
+const exitPts=()=>{if(exitIdx<0)return[];return[[exitIdx%MW+.5,((exitIdx/MW)|0)+.5]];};
+const bossPts=()=>bossRef&&!bossRef.dead?[[bossRef.x,bossRef.y]]:[];
+const trigPts=i=>{const t=triggers[i];return t?[[t.x+.5,t.y+.5]]:[];};
+function navPick(){
+  // активная волна врагов: сначала зачистить её
+  for(const t of triggers){
+    if(!t.act||t.cleared||!t.list)continue;
+    const al=t.list.filter(e=>!e.dead).map(e=>[e.x,e.y]);
+    if(al.length)return['ВРАГИ',al];
+  }
+  const K=P.keys,tag=LV.info.tag;
+  const keyL='КЛЮЧ-КАРТА',swL='РЫЧАГ',exL='ВЫХОД';
+  const or=(l,p,l2,p2)=>p.length?[l,p]:[l2,p2];
+  switch(tag){
+    case '1':return !K.t?or(keyL,itemPts('keyT'),exL,exitPts()):[exL,exitPts()];
+    case '2':return !K.y?or(keyL,itemPts('keyY'),exL,exitPts()):!switches[0].on?[swL,swPts(0)]:[exL,exitPts()];
+    case '3':return !K.t?(!switches[0].on?[swL,swPts(0)]:[keyL,itemPts('keyT')]):[exL,exitPts()];
+    case '4':return !K.y?or(keyL,itemPts('keyY'),exL,exitPts()):[exL,exitPts()];
+    case '5':
+      if(!K.y)return !switches[0].on?[swL,swPts(0)]:[keyL,itemPts('keyY')];
+      if(!K.t)return !switches[1].on?[swL,swPts(1)]:[keyL,itemPts('keyT')];
+      return [exL,exitPts()];
+    case '6':{const m=[...itemPts('keyY'),...itemPts('keyT'),...itemPts('keyR')];return m.length?[keyL,m]:[exL,exitPts()];}
+    case '7':{
+      const a=triggers[0];
+      if(a&&!a.cleared&&!a.done)return['АТРИУМ',trigPts(0)];
+      const m=[...itemPts('keyY'),...itemPts('keyT')];
+      if(m.length)return[keyL,m];
+      if(!bossDead)return['БОСС',bossPts()];
+      return [exL,exitPts()];
+    }
+    case '8':
+      if(!K.y)return[keyL,itemPts('keyY')];
+      if(!K.r)return switches[0]&&!switches[0].on?[swL,swPts(0)]:[keyL,itemPts('keyR')];
+      if(!bossDead)return['БОСС',bossPts()];
+      return['ТЕРМИНАЛ',exitPts()];
+    case 'S1':{const a=triggers[0];return a&&!a.done?['ПОЛИГОН',trigPts(0)]:[exL,exitPts()];}
+    case 'S2':return !bossDead?['БОСС',bossPts()]:[exL,exitPts()];
+  }
+  return[exL,exitPts()];
+}
+function navWalk(cx,cy){
+  if(cx<0||cy<0||cx>=MW||cy>=MH)return false;
+  const i=cy*MW+cx,t=ct[i];
+  if(t===1)return false;
+  if(t===2)return !doors[dgrid[i]].secret;
+  return !HAZ[flA[i]];
+}
+function navBuild(seeds){
+  if(!navD||navD.length!==MW*MH){navD=new Int16Array(MW*MH);navQ=new Int32Array(MW*MH);navRev=null;}
+  if(!navRev||navRev.lv!==LV){navRev=new Map();navRev.lv=LV;for(const t of(LV.tele||[])){const k=t.ty*MW+t.tx;if(!navRev.has(k))navRev.set(k,[]);navRev.get(k).push(t.y*MW+t.x);}}
+  navD.fill(INF);let h=0,q=0;
+  for(const p of seeds){const cx=Math.floor(p[0]),cy=Math.floor(p[1]);if(cx<0||cy<0||cx>=MW||cy>=MH)continue;const i=cy*MW+cx;if(navD[i]===0)continue;navD[i]=0;navQ[q++]=i;}
+  while(h<q){
+    const c=navQ[h++],cx=c%MW,cy=(c/MW)|0,d=navD[c]+1;
+    for(let k=0;k<8;k++){
+      const nx=cx+DX8[k],ny=cy+DY8[k];if(!navWalk(nx,ny))continue;
+      if(k>=4&&(!navWalk(cx+DX8[k],cy)||!navWalk(cx,cy+DY8[k])))continue;
+      const ni=ny*MW+nx;if(navD[ni]<=d)continue;navD[ni]=d;navQ[q++]=ni;
+    }
+    const rv=navRev.get(c);if(rv)for(const si of rv){if(navD[si]>d){navD[si]=d;navQ[q++]=si;}}
+  }
+}
+function navStep(cx,cy){
+  let best=navD[cy*MW+cx],bx=-1,by=-1;
+  for(let k=0;k<8;k++){
+    const nx=cx+DX8[k],ny=cy+DY8[k];if(!navWalk(nx,ny))continue;
+    if(k>=4&&(!navWalk(cx+DX8[k],cy)||!navWalk(cx,cy+DY8[k])))continue;
+    const v=navD[ny*MW+nx];if(v<best){best=v;bx=nx;by=ny;}
+  }
+  return bx<0?null:[bx,by];
+}
+function navUpdate(dt){
+  NAV.t-=dt;if(NAV.t>0)return;NAV.t=.18;
+  const pk=LV?navPick():null;
+  const pts=pk?_pts(pk[1]):[];
+  if(!pk||!pts.length){NAV.ok=false;return;}
+  NAV.ok=true;NAV.label=pk[0];
+  navBuild(pts);
+  const pcx=Math.floor(P.x),pcy=Math.floor(P.y);
+  let near=pts[0],nd=1e9;for(const p of pts){const d=Math.hypot(p[0]-P.x,p[1]-P.y);if(d<nd){nd=d;near=p;}}
+  const here=pcx>=0&&pcy>=0&&pcx<MW&&pcy<MH?navD[pcy*MW+pcx]:INF;
+  let ax=near[0],ay=near[1];
+  if(here<INF){
+    NAV.dist=here;
+    let cx=pcx,cy=pcy;
+    for(let i=0;i<12;i++){
+      const n=navStep(cx,cy);if(!n)break;
+      cx=n[0];cy=n[1];
+      if(i===0||hasLOS(P.x,P.y,cx+.5,cy+.5)){ax=cx+.5;ay=cy+.5;}else break;
+    }
+    if(here<=1&&nd<2.2){ax=near[0];ay=near[1];}
+  }else NAV.dist=nd;     // пути нет (например, цель за секретной дверью) — стрелка просто смотрит на цель
+  NAV.ax=ax;NAV.ay=ay;NAV.here=nd<1.8;
+}
+
 /* ---------- HUD ---------- */
-const el={rs:$('vRs'),amw:$('vAmW'),rb:$('rbar'),rbf:$('rbF'),xh:$('xh'),hm:$('hm'),hp:$('vHp'),ar:$('vAr'),am:$('vAm'),wn:$('wName'),dash:$('dashF'),kY:$('kY'),kT:$('kT'),kR:$('kR'),obj:$('obj'),fl:$('fl'),fl2:$('fl2'),boss:$('boss'),bossF:$('bossF'),bossSt:$('bossSt'),slots:Array.from({length:NW},(_,i)=>$('s'+i)),lock:$('lock'),hud:$('hud'),wnm:$('wnm'),sh:$('sawhud'),shT:$('shT'),shC:$('shC'),shB:$('shB'),ars:$('ars')};
+const el={rs:$('vRs'),amw:$('vAmW'),rb:$('rbar'),rbf:$('rbF'),xh:$('xh'),hm:$('hm'),hp:$('vHp'),ar:$('vAr'),am:$('vAm'),wn:$('wName'),dash:$('dashF'),kY:$('kY'),kT:$('kT'),kR:$('kR'),nav:$('nav'),navA:$('navA'),navK:$('navK'),navD:$('navD'),navS:$('navS'),hpF:$('hpF'),arF:$('arF'),wtag:$('wtag'),vit:$('vit'),dashB:$('dashB'),dashW:$('dashw'),fl:$('fl'),fl2:$('fl2'),boss:$('boss'),bossF:$('bossF'),bossSt:$('bossSt'),slots:Array.from({length:NW},(_,i)=>$('s'+i)),lock:$('lock'),hud:$('hud'),wnm:$('wnm'),sh:$('sawhud'),shT:$('shT'),shC:$('shC'),shB:$('shB'),ars:$('ars')};
 const hc={};el.pu=$('pu');el.pv=$('pv');
 function setT(k,e,v){if(hc[k]!==v){hc[k]=v;e.textContent=v;}}
 function setC(k,e,v){if(hc[k]!==v){hc[k]=v;e.className=v;}}
@@ -4071,6 +4345,7 @@ function updateHUD(){
   const hw=hudWeapon();
   setT('wn',el.wn,hw.name);setT('am',el.am,hw.main);setT('rs',el.rs,hw.res);
   setC('amw',el.amw,'vl'+(hw.empty?'':' yel'));
+  setT('wtag',el.wtag,P.cur===SAW_K?'+15% СКОРОСТЬ · ОГЛУШАЕТ ВРАГОВ':'');
   setC('rb',el.rb,'rbar'+(hw.prog>=0?' on':''));el.rbf.style.width=hw.prog>=0?(hw.prog*100).toFixed(0)+'%':'0%';
   if(state==='play'){el.xh.style.transform='scale('+(1+P.xh*.9).toFixed(2)+')';}
   if(P.hitT>0&&state==='play'){el.hm.style.opacity=clamp(P.hitT/.1,0,1).toFixed(2);el.hm.className=P.hitK?'k':'';}else el.hm.style.opacity=0;
@@ -4092,8 +4367,20 @@ function updateHUD(){
      }
    }}
   setC('kY',el.kY,'key y'+(P.keys.y?' on':''));setC('kT',el.kT,'key t'+(P.keys.t?' on':''));setC('kR',el.kR,'key r'+(P.keys.r?' on':''));
-  el.dash.style.width=((1-clamp(P.dashCD/1.5,0,1))*100).toFixed(0)+'%';
-  setT('obj',el.obj,LV?LV.obj()+(stats.totalS?'  ·  секреты '+stats.secrets+'/'+stats.totalS:''):'');
+  {const dr=1-clamp(P.dashCD/1.5,0,1),rdy=dr>=1;el.dash.style.width=(dr*100).toFixed(0)+'%';setC('dashB',el.dashB,'dash'+(rdy?'':' cd'));setC('dashW',el.dashW,rdy?'rdy':'');}
+  // корпус: полосы здоровья и брони
+  {const hp=Math.max(0,P.hp);el.hpF.style.width=clamp(hp,0,100).toFixed(1)+'%';setC('hpc',el.hpF,hp>66?'hi':hp>33?'mid':'');el.arF.style.width=clamp(P.armor,0,100).toFixed(1)+'%';setC('vitc',el.vit,'pnl'+(hp>0&&hp<=30?' low':''));}
+  // навигатор (цель считается в update, здесь — только отображение)
+  {
+    const on=NAV.ok&&state==='play';let rel=0;
+    if(on){rel=Math.atan2(NAV.ay-P.y,NAV.ax-P.x)-P.a;while(rel>Math.PI)rel-=TAU;while(rel<-Math.PI)rel+=TAU;}
+    setC('navc',el.nav,on?'on'+(NAV.here?' here':(Math.abs(rel)<.2?' ahead':'')):'');
+    if(on){
+      el.navA.style.transform='rotate('+(rel*57.2958).toFixed(1)+'deg)';
+      setT('navk',el.navK,NAV.label);setT('navd',el.navD,NAV.here?'ЗДЕСЬ':Math.max(1,Math.round(NAV.dist))+' м');
+      setT('navs',el.navS,stats.totalS?'СЕКРЕТЫ '+stats.secrets+' / '+stats.totalS:'');
+    }
+  }
   {const pt=[];if(P.quad>0)pt.push('КВАД-УРОН '+Math.ceil(P.quad));if(P.god>0)pt.push('НЕУЯЗВИМОСТЬ '+Math.ceil(P.god));if(P.haste>0)pt.push('ТУРБО '+Math.ceil(P.haste));if(P.saw.run>0&&P.cur!==SAW_K)pt.push('«ДРУЖБА» ТАРАХТИТ '+Math.ceil(P.saw.run));
    setT('pu',el.pu,pt.join('   '));setC('pv',el.pv,'pv'+(P.god>0?' god':P.quad>0?' quad':P.haste>0?' haste':''));}
   el.fl.style.opacity=clamp(P.hurt*1.5,0,.9).toFixed(2);
@@ -4160,7 +4447,7 @@ function fillArsenal(){
   const box=el.ars;if(!box)return;
   box.innerHTML=SLOTORD.map(k=>P.weapons[k]?'<span class="own'+(P.cur===k?' act':'')+'"><b>'+SLOTKEY[k]+'</b> '+WEAPONS[k].name+'</span>':'').join('');
 }
-function pause(){if(state!=='play')return;state='pause';loopsOff();mouseDown=false;exitLock();fillArsenal();showScr('scPause');}
+function pause(){if(state!=='play')return;state='pause';{const po=$('pObj');if(po)po.textContent=LV&&LV.obj?LV.obj():'';}loopsOff();mouseDown=false;exitLock();fillArsenal();showScr('scPause');}
 function resume(){if(state!=='pause')return;showScr(null);state='play';audioInit();requestLock();}
 function retry(){audioInit();const s=snap;loadLevel(levelIdx,s);showScr(null);state='play';requestLock();}
 function toggleMute(){muted=!muted;savePrefs();syncAudioUI();if(state==='play')msg(muted?'Звук выключен':'Звук включён');}

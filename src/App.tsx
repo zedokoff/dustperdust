@@ -1,11 +1,9 @@
-import { useEffect } from "react";
+// Разметка игры вставляется модулем bootMarkup ДО выполнения game.js (порядок статических импортов гарантирован),
+// поэтому React здесь ничего не рисует: игра сама управляет своим DOM, canvas и вводом.
+import "./bootMarkup";
 import "./game.css";
-import { MARKUP } from "./gameMarkup";
+import "./game.js";
 
 export default function App() {
-  useEffect(() => {
-    // игра сама ищет элементы по id, поэтому запускается после того, как разметка попала в DOM
-    import("./game.js");
-  }, []);
-  return <div dangerouslySetInnerHTML={{ __html: MARKUP }} />;
+  return null;
 }
