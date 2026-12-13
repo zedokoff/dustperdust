@@ -270,12 +270,12 @@ T('melee: бочки, нож слабее, молот взрывает; нож �
   let g=meleeSetup(4,'gunner',5,5);g.E('barrels.push({x:6.8,y:20.5,hp:12,dead:false,r:.3,barrel:true})');swing(g);near(g.E('barrels[0].hp'),12-24*.3,.5,'knife vs barrel');
   g=meleeSetup(5,'gunner',5,5);g.E('P.hp=1e6;barrels.push({x:6.9,y:20.5,hp:12,dead:false,r:.3,barrel:true})');swing(g);ok(g.E('barrels[0].dead'),'hammer detonates barrel');
 });
-T('melee: слоты 5/6, колесо, подбор молота, HUD без патронов',()=>{
+T('melee: слот 1, колесо, подбор молота, HUD без патронов',()=>{
   const g=fresh();eq(g.E('P.weapons.slice(0,6).join()'),'true,false,false,false,true,false');
   g.E('items.push({x:P.x,y:P.y,type:"wp5",taken:false})');g.sim(.2);eq(g.E('P.weapons[5]'),true);g.sim(1);eq(g.E('P.cur'),5);
   g.E('updateHUD()');eq(g.w.document.getElementById('vAm').textContent,'∞');
   ok(g.w.document.getElementById('s5').textContent.includes('МОЛ'));
-  g.E("document.dispatchEvent(new KeyboardEvent('keydown',{code:'Digit5'}));window.dispatchEvent(new KeyboardEvent('keydown',{code:'Digit5'}))");g.sim(1);eq(g.E('P.cur'),4);
+  g.E("document.dispatchEvent(new KeyboardEvent('keydown',{code:'Digit1'}));window.dispatchEvent(new KeyboardEvent('keydown',{code:'Digit1'}))");g.sim(1);eq(g.E('P.cur'),4);
 });
 
 /* ================= УСТОЙЧИВОСТЬ ================= */

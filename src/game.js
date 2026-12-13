@@ -1149,7 +1149,7 @@ const WEAPONS=[
   {name:'ШОК-НОЖ «ЖАЛО»',ammo:-1,melee:true},
   {name:'ГИДРО-МОЛОТ «ТИТАН»',ammo:-1,melee:true}
 ];
-const NW=15,NR=4;   // всего слотов / дальнобойных (слоты 5–6 — ближний бой, без патронов)
+const NW=15,NR=4;   // всего слотов / дальнобойных (слоты 4–5 — ближний бой, без патронов)
 const NOISE=[11,17,13,19];   // громкость выстрела для врагов: радиус слышимости в клетках пути (до множителя сложности)
 const poolOf=k=>k===4||k===5?Infinity:P.ammo[WEAPONS[k].ammo];
 const AMMO_MAX=[200,50,200,30,200];
@@ -2214,9 +2214,9 @@ WEAPONS.push(
   {name:'ТЕСЛА-ПУШКА «ГРОЗА»',ammo:2,rate:.07,dmg:6,pellets:1,spread:0,snd:'teslaStart'}
 );
 HOLS.push(.2,.24,.26,.28,.22,.26,.24,.22);DRAWT.push(.28,.34,.4,.4,.3,.4,.36,.3);
-const SLOTG={1:[0,6],2:[1,7],3:[2,8],4:[3,9],5:[4],6:[5],7:[10,11],8:[12,13]};
-const SLOTORD=[0,6,1,7,2,8,3,9,4,5,10,11,12,13];
-const SLOTKEY=[1,2,3,4,5,6,1,2,3,4,7,7,8,8];
+const SLOTG={1:[4,5],2:[0,6],3:[1,7],4:[2,8],5:[3,9],6:[10,11],7:[12,13]};
+const SLOTORD=[4,5,0,6,1,7,2,8,3,9,10,11,12,13];
+const SLOTKEY=[2,3,4,5,1,1,2,3,4,5,6,6,7,7];
 const SLOTTAG=['','','','','НОЖ','МОЛ','','','','','','','',''];
 const AUTOPRI=[0,2,1,6,10,7,8,3,9,11,13,12];
 /* параметры: clip — магазин; cost — патронов на выстрел; rsp — пружина отдачи [ω², затухание, импульс]; rk — откат [px вверх, px вбок, поворот ствола рад];
@@ -4027,7 +4027,7 @@ const SAW_K=14,SAW_TIME=15,SAW_TICK=.1,SAW_DMG=14,SAW_STUN=.55,SAW_SPEED=1.15,SA
 const isSaw=k=>k===SAW_K;
 WEAPONS.push({name:'БЕНЗОПИЛА «ДРУЖБА»',ammo:-1,saw:true});
 HOLS.push(.2);DRAWT.push(.42);
-SLOTG[9]=[14];SLOTORD.push(14);SLOTKEY.push(9);SLOTTAG.push('ПИЛА');
+SLOTG[8]=[14];SLOTORD.push(14);SLOTKEY.push(8);SLOTTAG.push('ПИЛА');
 function sawCombo(prev){
   if(!prev)return['L','L','L','R','R','R'];      // самая первая комбинация — три ЛКМ, три ПКМ
   let c,n=0;

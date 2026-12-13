@@ -36,12 +36,11 @@ export const MARKUP = String.raw`<div id="wrap">
       <span class="cap">АРСЕНАЛ</span>
       <div class="keys"><i class="key y" id="kY"></i><i class="key t" id="kT"></i><i class="key r" id="kR"></i></div>
       <div class="slots">
+        <div class="slot" id="s4"></div><div class="slot" id="s5"></div>
         <div class="slot" id="s0"></div><div class="slot" id="s6"></div>
         <div class="slot" id="s1"></div><div class="slot" id="s7"></div>
         <div class="slot" id="s2"></div><div class="slot" id="s8"></div>
         <div class="slot" id="s3"></div><div class="slot" id="s9"></div>
-        <div class="slot" id="s4"></div><i></i>
-        <div class="slot" id="s5"></div><i></i>
         <div class="slot" id="s10"></div><div class="slot" id="s11"></div>
         <div class="slot" id="s12"></div><div class="slot" id="s13"></div>
         <div class="slot" id="s14"></div><i></i>
@@ -65,7 +64,7 @@ export const MARKUP = String.raw`<div id="wrap">
     <div class="sub">ШУТЕР ОТ ПЕРВОГО ЛИЦА · РОБОТЫ · ПУСТОШИ</div>
     <div class="story">Пустоши молчат, но фабрика на сигнальной башне всё ещё штампует боевых роботов. Ты — разведчик «ИСКРА». Десять миссий: каньон, завод, шахта, руины, реактор, архив, цитадель и сама башня — плюс СЕКРЕТНЫЕ уровни. Ищи трещины в стенах, потайные двери, телепорты и бонусы: суперсфера, квад-урон, неуязвимость.</div>
     <div class="ctl">
-      <span><b>W A S D</b> — движение</span><span><b>МЫШЬ</b> — поворот</span><span><b>ЛКМ</b> — огонь</span><span><b>1–9</b> — оружие (повтор — следующее в слоте), <b>Q</b> — прошлое</span>
+      <span><b>W A S D</b> — движение</span><span><b>МЫШЬ</b> — поворот</span><span><b>ЛКМ</b> — огонь</span><span><b>1–8</b> — оружие (повтор — следующее в слоте), <b>Q</b> — прошлое</span>
       <span><b>E</b> — действие</span><span><b>SHIFT</b> — рывок</span><span><b>ESC / P</b> — пауза</span><span><b>TAB</b> — карта</span><span><b>R</b> — перезарядка</span><span><b>M</b> — звук</span>
     </div>
     <div class="aud"><button class="btn sm amute">ЗВУК: ВКЛ</button><label>ЭФФЕКТЫ<input type="range" class="avol" min="0" max="100" step="5"></label><button class="btn sm ashk">ТРЯСКА: ВКЛ</button></div>
@@ -80,7 +79,7 @@ export const MARKUP = String.raw`<div id="wrap">
     <div class="h2">ПАУЗА</div>
     <div class="sub" id="pObj"></div>
     <div class="ctl">
-      <span><b>W A S D</b> — движение</span><span><b>ЛКМ / Пробел</b> — огонь</span><span><b>1–9 / колесо / Q</b> — оружие (5 нож, 6 молот, 9 пила)</span><span><b>E</b> — дверь, рычаг, выход</span>
+      <span><b>W A S D</b> — движение</span><span><b>ЛКМ / Пробел</b> — огонь</span><span><b>1–8 / колесо / Q</b> — оружие (1 нож и молот, 8 пила)</span><span><b>E</b> — дверь, рычаг, выход</span>
       <span><b>SHIFT</b> — рывок</span><span><b>← →</b> — поворот</span><span><b>TAB</b> — мини-карта</span><span><b>M</b> — звук вкл/выкл</span><span><b>R</b> — перезарядка</span>
     </div>
     <div class="ars-t">АРСЕНАЛ</div><div id="ars"></div>
