@@ -1267,6 +1267,15 @@ function canStand(x,y,r,who,fly){
   if(!fly)for(const b of blockers){if(b.dead)continue;const dx=x-b.x,dy=y-b.y,rr=r+b.r;if(dx*dx+dy*dy<rr*rr)return false;}
   return true;
 }
+/* ближайшая точка, где тело радиуса r помещается (не в стене, не в бочке/пилоне) — страховка для спавна волн и телепортов */
+function findFree(x,y,r,fly){
+  if(canStand(x,y,r,0,fly))return[x,y];
+  for(let rad=.5;rad<=4;rad+=.5){
+    const n=Math.max(8,Math.round(rad*10));
+    for(let k=0;k<n;k++){const a=k/n*TAU,nx=x+Math.cos(a)*rad,ny=y+Math.sin(a)*rad;if(canStand(nx,ny,r,0,fly)&&hasLOS(x,y,nx,ny))return[nx,ny];}
+  }
+  return[x,y];
+}
 function moveBy(o,dx,dy,r,who,fly){
   const nx=o.x+dx;if(canStand(nx,o.y,r,who,fly))o.x=nx;
   const ny=o.y+dy;if(canStand(o.x,ny,r,who,fly))o.y=ny;
@@ -1379,7 +1388,9 @@ function spawnWave(t){
   const w=t.waves[t.wi];t.list=[];
   if(t.waves.length>1)msg('ВОЛНА '+(t.wi+1)+' / '+t.waves.length);
   for(const q of w){
-    const e=mkEnemy(ENEMYCH[q[0]],q[1]+.5,q[2]+.5);enemies.push(e);stats.totalK++;t.list.push(e);
+    const e=mkEnemy(ENEMYCH[q[0]],q[1]+.5,q[2]+.5);
+    {const f=findFree(e.x,e.y,e.r,e.d.fly);e.x=f[0];e.y=f[1];e.hx=e.x;e.hy=e.y;}   // точка спавна в стене/бочке/пилоне — сдвигаем в ближайшее свободное место
+    enemies.push(e);stats.totalK++;t.list.push(e);
     addFx(SPARKT,e.x,e.y,.5,1.2,.5);spot(e);e.react=.5;
   }
   sfx('tele');
@@ -1416,7 +1427,7 @@ function envUpdate(dt){
     const T=teleAt[ci];
     if(T&&P.teleCD<=0){
       P.teleCD=1.2;addFx(SPARKT,P.x,P.y,.5,1.2,.4);
-      P.x=T.tx+.5;P.y=T.ty+.5;if(T.a)P.a=T.a;P.vx=P.vy=0;P.pick=.45;P.pickCol='#c890ff';
+      {const f=findFree(T.tx+.5,T.ty+.5,.25,false);P.x=f[0];P.y=f[1];}if(T.a)P.a=T.a;P.vx=P.vy=0;P.pick=.45;P.pickCol='#c890ff';
       sfx('tele');shake=Math.max(shake,.3);flowCell=-1;addFx(SPARKT,P.x,P.y,.5,1.2,.4);
     }
   }
@@ -3777,6 +3788,8 @@ function update(dt){
     stats.time+=dt;
     fcT-=dt;if(fcT<=0){fcT=.5;fcache.clear();}
     updatePlayer(dt);updateWeapon(dt);
+    // страховка от застревания: если игрок оказался внутри стены/пилона/бочки (любая ошибка данных или телепорта) — выталкиваем в ближайшую свободную точку
+    if(!canStand(P.x,P.y,.25,0,false)){const f=findFree(P.x,P.y,.25,false);if(f[0]!==P.x||f[1]!==P.y){P.x=f[0];P.y=f[1];P.vx=P.vy=0;}}
     const pc=Math.floor(P.y)*MW+Math.floor(P.x);
     flowT-=dt;if(pc!==flowCell||flowT<=0){flowCell=pc;flowT=.5;computeFlow();}
     updateItems();checkTriggers();envUpdate(dt);navUpdate(dt);

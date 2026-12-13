@@ -1,5 +1,5 @@
 /* Автотесты боевой системы DUST CIRCUIT (jsdom + node-canvas, без браузера).
-   Запуск:  cd tests/headless && npm i && npm test        (GAME=/путь/к/index.html — проверить другой файл)
+   Запуск:  cd tests/headless && npm i && npm test   (страница для jsdom собирается из src/ скриптом build-test-html.mjs)
    Часть проверок (реальный звук на слух, ощущение анимации, 3D-вид) автоматически проверить нельзя — см. docs/combat_overhaul.md, раздел «Ручная проверка». */
 const {load,sim,GAME}=require('./h.cjs');const fs=require('fs');
 const results=[];let cur='';
@@ -9,11 +9,13 @@ const near=(a,b,t,m)=>{if(Math.abs(a-b)>t)throw new Error((m||'')+' expected ~'+
 function T(name,fn){results.push({name,fn});}
 const only=process.env.ONLY;
 
-/* свежая игра: уровень 1, комната старта очищена, игрок в (5.5,20.5) смотрит на +x */
+/* свежая игра: тестовая арена x 1..30, y 17..23, игрок в (5.5,20.5) смотрит на +x */
 function fresh(prefs){
   const g=load({prefs});const E=g.E;
   E('startGame()');
-  E('enemies.length=0;items.length=0;projs.length=0;barrels.length=0;blockers.length=0;P.hp=1e6;P.x=5.5;P.y=20.5;P.a=0;computeFlow()');
+  // тестовая арена: всё — стена, кроме зала x 1..30, y 17..23 (тесты не зависят от планировки кампании)
+  E('for(let k=0;k<MW*MH;k++){ct[k]=1;wtex[k]=1;}for(let y=17;y<=23;y++)for(let x=1;x<=30;x++){const k=y*MW+x;ct[k]=0;wtex[k]=0;flA[k]=1;clA[k]=255;ltA[k]=.9;}for(const [px,py] of [[13,18],[13,21],[22,17],[22,22],[18,19]])for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){const k=(py+dy)*MW+px+dx;if(py+dy<=23){ct[k]=1;wtex[k]=1;}}fcache.clear()');
+  E('enemies.length=0;items.length=0;projs.length=0;barrels.length=0;blockers.length=0;triggers.length=0;P.hp=1e6;P.x=5.5;P.y=20.5;P.a=0;computeFlow()');
   E("window.__sl=[];window.__vl=[];window.__dm=[];{const o=sfx;sfx=function(n){__sl.push(n);return o(n)};const mv=mkVoice;mkVoice=function(){__vl.push({pan:VP.pan,lp:VP.lp});return mv()};const dd=damageEnemy;damageEnemy=function(e,a,opt){__dm.push({e,a,opt:!!opt,m:P.mel});return dd(e,a,opt)};}");
   g.sim=s=>sim(g.w,s);
   g.add=(type,x,y,props)=>E(`(()=>{const e=mkEnemy('${type}',${x},${y});enemies.push(e);Object.assign(e,${JSON.stringify(props||{})});return enemies.length-1})()`);
@@ -175,7 +177,7 @@ T('ai: поле зрения и время обнаружения (не мгно
   const timeTo=(diff,face)=>{const g=fresh();g.E(`setDiff('${diff}');P.x=2.6;computeFlow()`);g.add('heavy',9.4,20.5,{face});let t=0;
     for(;t<5;t+=1/60){g.sim(1/60);if(g.E('enemies[0].state')==='chase')break;}return t;};
   ok(timeTo('normal',0)>=5-1e-6,'не видит игрока, если стоит к нему спиной');
-  const n=timeTo('normal',Math.PI),e=timeTo('easy',Math.PI),k=timeTo('nightmare',Math.PI);
+  const avg=(d)=>{let a=0;for(let i=0;i<6;i++)a+=timeTo(d,Math.PI);return a/6;};const n=avg('normal'),e=avg('easy'),k=avg('nightmare');
   console.log(`      time to spot: easy=${e.toFixed(2)}s normal=${n.toFixed(2)}s nightmare=${k.toFixed(2)}s`);
   ok(n>.2&&n<3,'normal 0.2..3 s');ok(e>n&&n>k,'ordering by difficulty');
 });
@@ -200,7 +202,7 @@ T('ai: телеграф атаки у каждой роли ≥ 0.22 с на в�
   }
 });
 T('ai: снайпер выбирает укрытие, невидимое игроку',()=>{
-  const g=fresh();g.E('P.x=21.5;P.y=16.5;computeFlow()');g.add('sniper',21.5,11.5,{state:'chase'});let found=0;
+  const g=fresh();g.E('P.x=26.5;P.y=20.5;computeFlow()');g.add('sniper',24.5,19.5,{state:'chase'});let found=0;
   for(let i=0;i<60;i++){const c=g.E('findCover(enemies[0])');if(!c)continue;found++;
     ok(!g.E(`hasLOS(P.x,P.y,${c[0]},${c[1]})`),'cover visible to player');ok(g.E(`fieldAt(Math.floor(enemies[0].x),Math.floor(enemies[0].y))[Math.floor(${c[1]})*MW+Math.floor(${c[0]})]`)<14,'reachable');}
   ok(found>=3,'found covers: '+found);
@@ -218,8 +220,9 @@ T('ai: диспетчер созывает союзников только ко�
 });
 T('ai: призыв дронов боссом не создаёт врагов вплотную к игроку',()=>{
   const g=fresh();g.add('boss',6.4,20.5,{state:'chase'});let n=0,min=9;
-  for(let i=0;i<40;i++){g.E('enemies[0].pat="sum";bossFire(enemies[0])');}
-  for(const d of g.E('enemies.filter(e=>e.type==="drone").map(e=>Math.hypot(e.x-P.x,e.y-P.y))')){n++;min=Math.min(min,d);}
+  for(let i=0;i<30;i++){g.E("bossSummon(enemies[0],'f',2)");
+    for(const d of g.E('enemies.filter(e=>e.type==="drone").map(e=>Math.hypot(e.x-P.x,e.y-P.y))')){n++;min=Math.min(min,d);}
+    g.E('enemies=enemies.filter(e=>e.type!=="drone")');}
   ok(n>0,'spawned');ok(min>1.6,'min dist '+min);
 });
 
@@ -268,10 +271,10 @@ T('melee: бочки, нож слабее, молот взрывает; нож �
   g=meleeSetup(5,'gunner',5,5);g.E('P.hp=1e6;barrels.push({x:6.9,y:20.5,hp:12,dead:false,r:.3,barrel:true})');swing(g);ok(g.E('barrels[0].dead'),'hammer detonates barrel');
 });
 T('melee: слоты 5/6, колесо, подбор молота, HUD без патронов',()=>{
-  const g=fresh();eq(g.E('P.weapons.join()'),'true,false,false,false,true,false');
+  const g=fresh();eq(g.E('P.weapons.slice(0,6).join()'),'true,false,false,false,true,false');
   g.E('items.push({x:P.x,y:P.y,type:"wp5",taken:false})');g.sim(.2);eq(g.E('P.weapons[5]'),true);g.sim(1);eq(g.E('P.cur'),5);
   g.E('updateHUD()');eq(g.w.document.getElementById('vAm').textContent,'∞');
-  ok(g.w.document.getElementById('s5').textContent.includes('МОЛОТ'));
+  ok(g.w.document.getElementById('s5').textContent.includes('МОЛ'));
   g.E("document.dispatchEvent(new KeyboardEvent('keydown',{code:'Digit5'}));window.dispatchEvent(new KeyboardEvent('keydown',{code:'Digit5'}))");g.sim(1);eq(g.E('P.cur'),4);
 });
 

@@ -1,7 +1,17 @@
 {
   "name": "dust-circuit-headless-tests",
   "private": true,
-  "description": "Headless-проверки боевой системы (jsdom + node-canvas). Не входит в сборку игры.",
-  "scripts": {"test": "node tests.cjs"},
+  "description": "Headless-проверки игры (jsdom + node-canvas). Не входит в сборку игры. Тесты собирают src/game.js через esbuild (он уже есть в корневом node_modules как зависимость vite).",
+  "scripts": {
+    "build": "node build-test-html.mjs",
+    "test": "node build-test-html.mjs && node tests.cjs",
+    "fuzz": "node build-test-html.mjs && node fuzz-all.cjs",
+    "flow": "node build-test-html.mjs && node flow.cjs",
+    "boss": "node build-test-html.mjs && node boss.cjs",
+    "ai": "node build-test-html.mjs && node ai.cjs",
+    "guns": "node build-test-html.mjs && node guns.cjs",
+    "levels": "node ../../tools/validate-levels.mjs",
+    "all": "node ../../tools/validate-levels.mjs && node build-test-html.mjs && node tests.cjs && node flow.cjs && node boss.cjs && node fuzz-all.cjs"
+  },
   "devDependencies": {"canvas": "^3.0.0", "jsdom": "^26.0.0"}
 }
