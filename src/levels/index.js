@@ -8,6 +8,7 @@ import { buildL7 } from './l7.js';
 import { buildL8 } from './l8.js';
 import { buildS1 } from './s1.js';
 import { buildS2 } from './s2.js';
+import { buildArena } from './arena.js';
 export { Ctx } from './util.js';
 
 /* next — куда ведёт обычный выход (−1 — конец кампании), secret — куда ведёт СЕКРЕТНЫЙ выход */
@@ -22,4 +23,6 @@ export const LEVELS = [
   { build: buildL8, next: -1, secret: null, tag: '8', brief: 'МИССИЯ 8 — РАДИОВЫШКА. Последний комплекс. Забери жёлтую и красную карты, пройди на арену и останови Оператора башни.' },
   { build: buildS1, next: 2, secret: null, tag: 'S1', hidden: true, title: 'Секретный уровень: Полигон Искры', brief: 'СЕКРЕТНЫЙ УРОВЕНЬ — ПОЛИГОН ИСКРЫ. Тренировочный полигон разведчиков: забирай оружие со стоек и выдержи четыре волны мишеней. Затем — обратно к шахте.' },
   { build: buildS2, next: 5, secret: null, tag: 'S2', hidden: true, title: 'Секретный уровень: Кристальный грот', brief: 'СЕКРЕТНЫЙ УРОВЕНЬ — КРИСТАЛЬНЫЙ ГРОТ. Пещеры, набитые бонусами, и Хрустальный Страж. Забирай всё и возвращайся в архив.' },
+  { build: buildArena, next: -1, secret: null, tag: '∞', arena: true, hidden: true, title: 'Режим выживания', brief: 'ВЫЖИВАНИЕ — АРЕНА ИСКРЫ. Бесконечные волны роботов. Оружие выдаётся между волнами.' },
 ];
+export const ARENA_IDX = LEVELS.findIndex(l => l.arena);

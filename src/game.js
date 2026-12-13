@@ -1,4 +1,4 @@
-import {LEVELS,Ctx} from './levels/index.js';
+import {LEVELS,Ctx,ARENA_IDX} from './levels/index.js';
 'use strict';
 /* =====================================================================
    DUST CIRCUIT — браузерный шутер в духе классических 2.5D-стрелялок.
@@ -1246,6 +1246,7 @@ function loadLevel(i,restore){
   $('boss').style.display='none';
   msgBox.innerHTML='';msg(def.name);if(stats.totalS)msg('Секретов на уровне: '+stats.totalS);
   computeFlow();NAV.ok=false;NAV.t=0;
+  extrasOnLoad(def);
 }
 
 /* ---------- клетки, коллизии, лучи ---------- */
@@ -1520,7 +1521,7 @@ function emitNoise(x,y,rad,fromPlayer){
 function dropItem(x,y,type){items.push({x,y,type,taken:false,drop:true});}
 function damageEnemy(e,amt,opt){
   if(e.dead)return;
-  if(P.quad>0)amt*=4;
+  if(!(opt&&opt.noUp)){amt*=UP_DMG[P.cur]||1;if(P.quad>0)amt*=4;}
   if(e.bm){if(e.state==='idle')wake(e);amt=bossFilter(e,amt);if(amt<=0)return;}   // щит / броня / перегрев
   e.hp-=amt/D.hp;e.pain=.12;
   if(e.bm){   // порог стадии: здоровье не опускается ниже него, пока не пройдена волна
@@ -1539,7 +1540,7 @@ function damageEnemy(e,amt,opt){
   }else if(e.d.pc&&Math.random()<e.d.pc*Math.min(1,amt/12)){e.stun=.22;e.atk=0;e.wind=0;e.slam=0;e.burst=0;}
 }
 function killEnemy(e){
-  e.dead=true;e.deathT=0;e.state='dead';stats.kills++;sfxAt(e.d.dsnd||'death',e.x,e.y);
+  e.dead=true;e.deathT=0;e.state='dead';stats.kills++;onKillExtra(e);sfxAt(e.d.dsnd||'death',e.x,e.y);
   if(e.type==='gunner'&&Math.random()<.5)dropItem(e.x,e.y,'ammo0');
   else if(e.type==='sniper'&&Math.random()<.5)dropItem(e.x,e.y,P.weapons[2]?'ammo2':'ammo0');
   else if(e.type==='commander'){if(Math.random()<.5)dropItem(e.x,e.y,'med');msg('Диспетчер уничтожен — отряд без координации');}
@@ -1645,13 +1646,13 @@ function updateWeapon(dt){
   if(p.autoT>0){p.autoT-=dt;if(p.autoT<=0&&state==='play'&&!isMel(p.cur)&&outOfAmmo(p.cur))autoSwitch();}
   // цикл после выстрела (цевьё дробовика / досылка ракеты)
   if(p.cyc){
-    const c=p.cyc,tab=CYC[c.k];c.t+=dt;
+    const c=p.cyc,tab=CYC[c.k];c.t+=dt*rls(c.k);
     while(c.e<tab.ev.length&&c.t>=tab.ev[c.e][0]){const E=tab.ev[c.e++];if(p.swTo>=0)continue;if(E[1]==='pumpShell')spawnCase(1);else if(E[2]==='am'&&p.ammo[3]<1){}else sfx(E[1]);}
     if(c.t>=tab.dur||c.k!==p.cur)p.cyc=null;
   }
   // перезарядка: события привязаны ко времени сценария, а не к кадрам
   if(p.rl){
-    const r=p.rl,cfg=CFG[r.k];r.t+=dt;
+    const r=p.rl,cfg=CFG[r.k];r.t+=dt*rls(r.k);
     while(r.e<cfg.ev.length&&r.t>=cfg.ev[r.e][0]){
       const E=cfg.ev[r.e++];if(E[2]==='ne'&&r.wasEmpty)continue;
       if(E[2]==='ins')doInsert(r);sfx(E[1]);
@@ -2304,7 +2305,7 @@ function gunReload(k){
   S.rl={t:0,e:0,dur:GREL[k].dur,ins:false,ej:false,wasEmpty:S.clip<1};return true;
 }
 function gunRelStep(k,S,dt){
-  const r=S.rl,cfg=GREL[k];r.t+=dt;
+  const r=S.rl,cfg=GREL[k];r.t+=dt*rls(k);
   while(r.e<cfg.ev.length&&r.t>=cfg.ev[r.e][0]){
     const E=cfg.ev[r.e++];sfx(E[1]);
     if(E[2]==='eject'){
@@ -3792,11 +3793,11 @@ function update(dt){
     if(!canStand(P.x,P.y,.25,0,false)){const f=findFree(P.x,P.y,.25,false);if(f[0]!==P.x||f[1]!==P.y){P.x=f[0];P.y=f[1];P.vx=P.vy=0;}}
     const pc=Math.floor(P.y)*MW+Math.floor(P.x);
     flowT-=dt;if(pc!==flowCell||flowT<=0){flowCell=pc;flowT=.5;computeFlow();}
-    updateItems();checkTriggers();envUpdate(dt);navUpdate(dt);
+    updateItems();checkTriggers();envUpdate(dt);navUpdate(dt);extrasUpdate(dt);
     const px=Math.floor(P.x),py=Math.floor(P.y);
     for(let y=py-3;y<=py+3;y++)for(let x=px-3;x<=px+3;x++)if(x>=0&&y>=0&&x<MW&&y<MH)explored[y*MW+x]=1;
   }else if(state==='dying'){
-    dyingT+=dt;if(dyingT>1.5){state='dead';showScr('scDead');}
+    dyingT+=dt;if(dyingT>1.5){state='dead';extrasOnDead();showScr('scDead');}
   }
   updateDoors(dt);
   if(state==='play')assignSlots(dt);
@@ -3806,31 +3807,10 @@ function update(dt){
   if(P.hurt>0)P.hurt-=dt;if(P.pick>0)P.pick-=dt;if(P.hurtFace>0)P.hurtFace-=dt;if(P.lockT>0)P.lockT-=dt;
   shake=Math.max(0,shake-dt*1.6);
 }
-function finishLevel(sec){
-  if(state!=='play')return;
-  sfx('win');mouseDown=false;loopsOff();
-  const info=LEVELS[levelIdx],nx=(sec&&info.secret!=null)?info.secret:info.next;nextIdx=nx;
-  const tm=Math.floor(stats.time),ts=`Враги: ${stats.kills}/${stats.totalK}\nПредметы: ${stats.items}/${stats.totalI}\nСекреты: ${stats.secrets}/${stats.totalS}\nВремя: ${Math.floor(tm/60)}:${String(tm%60).padStart(2,'0')}`;
-  if(document.exitPointerLock)try{document.exitPointerLock();}catch(e){}
-  if(nx<0){state='win';$('wStats').textContent=ts;showScr('scWin');}
-  else{
-    state='inter';markSeen(nx);buildLevelSel();
-    $('iTitle').textContent=(sec?'СЕКРЕТНЫЙ ВЫХОД! ':'УРОВЕНЬ ПРОЙДЕН: ')+LV.name;$('iStats').textContent=ts+(stats.totalS&&stats.secrets>=stats.totalS?'\n★ ВСЕ СЕКРЕТЫ НАЙДЕНЫ ★':'');$('iStats').style.whiteSpace='pre-line';
-    $('iBrief').textContent=LEVELS[nx].brief;showScr('scInter');
-  }
-}
 /* прогресс: какие уровни игрок уже открывал (секретные появляются в списке миссий только после первого посещения) */
 let SEEN=null;
 function seenSet(){if(!SEEN){try{SEEN=new Set(JSON.parse(localStorage.getItem('dustcircuit.seen')||'[]'));}catch(e){SEEN=new Set();}}return SEEN;}
 function markSeen(i){const q=seenSet();if(!q.has(i)){q.add(i);try{localStorage.setItem('dustcircuit.seen',JSON.stringify([...q]));}catch(e){}}}
-function buildLevelSel(){
-  const box=$('lsel');if(!box)return;box.innerHTML='';
-  LEVELS.forEach((info,i)=>{
-    if(info.hidden&&!seenSet().has(i)&&location.search.indexOf('all')<0)return;
-    const b=document.createElement('button');b.className='lbtn'+(info.hidden?' sec':'');b.textContent=info.tag;b.title=info.title||'';
-    b.onclick=()=>startGame(i);box.appendChild(b);
-  });
-}
 
 /* ---------- рендер (raycasting на Canvas 2D, 320x200) ---------- */
 const stage=$('stage'),cv=$('view');cv.width=W;cv.height=H;
@@ -3919,6 +3899,7 @@ function collectSprites(){
     const n=f.frames.length,i=Math.min(n-1,Math.floor(f.t/f.life*n));
     sprList.push({x:f.x,y:f.y,spr:f.frames[i],h:f.h,lift:f.lift-f.h/2,fb:true,tint:0});
   }
+  extrasSprites();
   for(const s of sprList){const dx=s.x-rpx,dy=s.y-rpy;s.d=dx*rcos+dy*rsin-(s.off||0);}
   sprList.sort((a,b)=>b.d-a.d);
 }
@@ -4511,6 +4492,8 @@ addEventListener('keydown',e=>{
     else if(e.code==='Space')P.melBuf=.25;
     else if(e.code==='KeyR')startReload();
     else if(e.code==='ShiftLeft'||e.code==='ShiftRight')tryDash();
+    else if(e.code==='KeyF')useEMP();
+    else if(e.code==='KeyC')deployTurret();
     else if(e.code==='Escape'||e.code==='KeyP')pause();
     else if(e.code==='Tab')showMini=!showMini;
   }else if(state==='pause'&&!e.repeat&&(e.code==='Escape'||e.code==='KeyP'))resume();
@@ -4541,6 +4524,435 @@ function resize(){
 }
 addEventListener('resize',resize);resize();
 
+/* =====================================================================
+   РАСШИРЕНИЯ · МЕТА-ПРОГРЕССИЯ, СПОСОБНОСТИ «ИСКРЫ», ВЫЖИВАНИЕ, РАНГИ
+   1) «Детали» с роботов и мастерская: апгрейды оружия (магазин / перезарядка / разброс) и способностей
+   2) Активные способности: ЭМИ-импульс (F) и хак-турель (C)
+   3) Режим «Выживание» — волны на арене
+   4) Коллекционные ДАННЫЕ-ЧИПЫ, ранги S/A/B/C по итогам уровня
+   ===================================================================== */
+
+/* ---------- сохранение прогресса между миссиями ---------- */
+const META_KEY='dustcircuit.meta';
+const META=(()=>{
+  let m={};try{m=JSON.parse(localStorage.getItem(META_KEY)||'{}')||{};}catch(e){}
+  return{scrap:+m.scrap||0,up:m.up||{},ranks:m.ranks||{},chips:m.chips||{},surv:m.surv||{wave:0,kills:0}};
+})();
+function saveMeta(){try{localStorage.setItem(META_KEY,JSON.stringify(META));}catch(e){}}
+const RUN={scrap:0,paid:false,cells:0,gainT:-9};     // «детали», собранные в текущей попытке (зачисляются при победе / смерти)
+const SCRAP={runner:4,gunner:6,drone:5,heavy:30,sniper:10,commander:16,boss:220};
+
+/* ---------- апгрейды оружия ---------- */
+const FIRE=[0,1,2,3,6,7,8,9,10,11,12,13];                // дальнобойное оружие, которое можно улучшать
+const RELOADERS=new Set([0,1,2,3,6,7]);                  // есть перезарядка / цикл затвора
+const CLIPSTEP={0:4,2:10,6:1};                           // прибавка магазина за уровень (пистолет, винтовка, револьвер)
+const U_MAX=5,U_COST=[50,110,190,300,450];
+const BASE={clip:CLIP.slice(),amax:AMMO_MAX.slice(),w:{},g:{}};
+for(const k of FIRE){const w=WEAPONS[k];BASE.w[k]={rate:w.rate,spread:w.spread,dmg:w.dmg};if(GUNS[k])BASE.g[k]={clip:GUNS[k].clip,cost:GUNS[k].cost};}
+const baseClip=k=>k===6?BASE.g[6].clip:(k<CLIP.length?BASE.clip[k]:0);
+const hasClip=k=>CLIPSTEP[k]!==undefined;
+const RLS=[],UP_DMG=[];
+const rls=k=>RLS[k]||1;
+const wLv=k=>META.up['w'+k]||[0,0,0];
+function applyUpgrades(){
+  for(let k=0;k<NW;k++){RLS[k]=1;UP_DMG[k]=1;}
+  const poolLv=[0,0,0,0,0];
+  for(const k of FIRE){
+    const u=wLv(k),w=WEAPONS[k];
+    if(hasClip(k)){const n=baseClip(k)+CLIPSTEP[k]*u[0];if(k===6)GUNS[6].clip=n;else CLIP[k]=n;}
+    else poolLv[w.ammo]=Math.max(poolLv[w.ammo],u[0]);
+    if(RELOADERS.has(k)){RLS[k]=1+.18*u[1];if(k===1||k===3)w.rate=BASE.w[k].rate/RLS[k];}
+    else if(k===9)w.rate=BASE.w[9].rate*(1-.07*u[1]);
+    else GUNS[k].cost=BASE.g[k].cost*(1-.08*u[1]);
+    if(BASE.w[k].spread>0)w.spread=BASE.w[k].spread*(1-.13*u[2]);else UP_DMG[k]=1+.12*u[2];
+  }
+  for(let a=0;a<5;a++)AMMO_MAX[a]=Math.round(BASE.amax[a]*(1+.12*poolLv[a]));
+}
+function shortName(k){const m=/«(.+)»/.exec(WEAPONS[k].name);return m?m[1]:WEAPONS[k].name;}
+/* описание трёх улучшений оружия: название, подсказка, текст эффекта на уровне lv */
+function wTracks(k){
+  const w=BASE.w[k],clip=hasClip(k),rel=RELOADERS.has(k),sp=w.spread>0;
+  return[
+    {name:clip?'МАГАЗИН':'БОЕЗАПАС',hint:clip?'Больше патронов в магазине — реже перезарядка':'Больше патронов в запасе этого типа',
+      fx:lv=>clip?(baseClip(k)+CLIPSTEP[k]*lv)+' патр.':'запас '+Math.round(BASE.amax[WEAPONS[k].ammo]*(1+.12*lv))},
+    {name:rel?'ПЕРЕЗАРЯДКА':k===9?'ТЕМП ОГНЯ':'ЭКОНОМИЯ',hint:rel?'Быстрее перезарядка и досылка':k===9?'Выше скорострельность':'Меньше патронов уходит на выстрел',
+      fx:lv=>!lv?'базовое':rel?'скорость +'+Math.round(18*lv)+'%':k===9?'темп +'+Math.round((1/(1-.07*lv)-1)*100)+'%':'расход −'+Math.round(8*lv)+'%'},
+    {name:sp?'РАЗБРОС':'УРОН',hint:sp?'Кучнее стрельба — точнее на дальности':'Каждое попадание сильнее',
+      fx:lv=>!lv?'базовое':sp?'разброс −'+Math.round(13*lv)+'%':'урон +'+Math.round(12*lv)+'%'}
+  ];
+}
+/* ---------- способности ---------- */
+const empLv=()=>META.up.emp|0,turLv=()=>META.up.tur|0;
+const empStats=(l=empLv())=>({cd:22-2.2*l,rad:8+1.1*l,stun:3+.5*l,dmg:25+8*l});
+const turStats=(l=turLv())=>({cd:30-2.5*l,life:12+2.5*l,dmg:8+1.6*l,rate:.16,max:l>=3?2:1});
+const AB={emp:0,empMax:1,tur:0,turMax:1,turs:[],empRdy:true,turRdy:true};
+const f1=v=>(Math.round(v*10)/10).toString().replace('.',',');
+const ABIL={
+  emp:{name:'ЭМИ-ИМПУЛЬС',key:'F',lines:l=>{const s=empStats(l);return['перезарядка '+f1(s.cd)+' с','радиус '+f1(s.rad)+' м','оглушение '+f1(s.stun)+' с','урон дронам '+Math.round(s.dmg*2.2)];}},
+  tur:{name:'ХАК-ТУРЕЛЬ',key:'C',lines:l=>{const s=turStats(l);return['перезарядка '+f1(s.cd)+' с','работает '+f1(s.life)+' с','урон '+f1(s.dmg)+' / выстрел','турелей одновременно: '+s.max];}}
+};
+
+/* звуки новых способностей */
+Object.assign(SFX,{
+  emp(){noise(.55,.5,7000,180,'bandpass',0,1.2);tone('sawtooth',80,1700,.32,.3);tone('sine',2000,55,.7,.38,.05);noise(.04,.5,9000,3000,'highpass');tone('square',60,40,.5,.25);},
+  turDeploy(){tone('square',280,900,.12,.16);tone('triangle',600,1300,.1,.12,.1);noise(.07,.22,3200,700,'bandpass');},
+  turFire(){tone('square',1500,520,.04,.06);noise(.02,.1,8000,3000,'highpass');},
+  rdy(){tone('sine',880,1320,.09,.09);tone('sine',1320,1760,.09,.07,.07);},
+  rankS(){tone('triangle',523,523,.12,.18);tone('triangle',659,659,.12,.18,.12);tone('triangle',784,784,.12,.18,.24);tone('triangle',1047,1047,.4,.2,.36);}
+});
+SFXMIN.turFire=.06;SFXMIN.rdy=.3;PRI.turFire=1;PRI.rdy=2;
+
+/* спрайты: турель, ДАННЫЕ-ЧИП */
+const TURSPR=[0,1].map(f=>mkSpr(20,24,g=>{
+  R(g,'#12151b',2,21,16,3);PG(g,'#4a525e',[5,21,9,12,11,12,15,21]);R(g,'#2c3038',9,13,2,8);
+  BX(g,3,5,12,8,'#3a4252','#8a96b0','#161a22');R(g,'#32f0e0',5,7,8,3);R(g,'#d8fffb',6,7,3,1);
+  R(g,'#2c3038',15,7,5,3);R(g,'#8a94a2',15,7,5,1);R(g,'#18a8a0',8,1,2,4);CI(g,f?'#ffffff':'#ff4a3a',9,1.5,1.6);
+  if(f){R(g,'#fff6c0',19,6,1,5);R(g,'#ffd23a',18,7,2,3);}
+}));
+IS.chip=mkSpr(14,14,g=>{
+  const gr=g.createRadialGradient(7,7,1,7,7,7);gr.addColorStop(0,'rgba(120,240,255,.9)');gr.addColorStop(1,'rgba(30,140,255,0)');g.fillStyle=gr;g.fillRect(0,0,14,14);
+  PG(g,'#0e3a5e',[7,1,13,7,7,13,1,7]);PG(g,'#32c8ff',[7,2,12,7,7,12,2,7]);PG(g,'#d8fbff',[7,3,10,6,7,6]);R(g,'#ffffff',6,6,2,2);
+});
+ITH.chip=.3;PU.chip=1;
+ITEMDEF.chip={use:()=>{stats.chips++;return'ДАННЫЕ-ЧИП '+stats.chips+' / '+stats.totalC;},snd:'power',col:'#7fe8ff'};
+
+/* ---------- детали за убийства ---------- */
+function onKillExtra(e){
+  let v=SCRAP[e.type]||3;if(e.minion)v=Math.ceil(v/2);if(SV.on)v=Math.max(1,Math.round(v*.6));
+  RUN.scrap+=v;RUN.gainT=gameClock;
+}
+function bankRun(frac){
+  if(RUN.paid)return 0;RUN.paid=true;
+  const n=Math.round(RUN.scrap*frac);META.scrap+=n;saveMeta();return n;
+}
+
+/* ---------- ЭМИ-импульс ---------- */
+function useEMP(){
+  if(state!=='play'||AB.emp>0)return;
+  const s=empStats();AB.emp=AB.empMax=s.cd;AB.empRdy=false;
+  let hit=0;
+  for(const e of enemies){
+    if(e.dead)continue;
+    const d=Math.hypot(e.x-P.x,e.y-P.y);
+    if(d>s.rad||!(d<2.5||hasLOS(P.x,P.y,e.x,e.y)))continue;
+    hit++;
+    if(e.type==='boss'||e.bm){damageEnemy(e,s.dmg*.6,{quiet:1,noUp:1});continue;}   // боссу — лишь царапина, без оглушения
+    damageEnemy(e,e.d.fly?s.dmg*2.2:s.dmg,{quiet:1,noUp:1});
+    if(!e.dead){e.stun=Math.max(e.stun,s.stun*(e.d.hp>200?.6:1));e.atk=0;e.wind=0;e.slam=0;e.burst=0;e.cd=Math.max(e.cd,1.2);e.kx=e.ky=0;addFx(SPARKT,e.x,e.y,.5,1.1,.45);}
+  }
+  const n0=projs.length;projs=projs.filter(q=>q.own||q.gren||q.fire||Math.hypot(q.x-P.x,q.y-P.y)>s.rad);
+  const cut=n0-projs.length;
+  for(const b of barrels){if(!b.dead&&Math.hypot(b.x-P.x,b.y-P.y)<s.rad*.4&&hasLOS(P.x,P.y,b.x,b.y))damageBarrel(b,6);}
+  sfx('emp');shake=Math.max(shake,.45);emitNoise(P.x,P.y,6);
+  const fx=$('empfx');if(fx){fx.classList.remove('go');void fx.offsetWidth;fx.classList.add('go');}
+  msg('ЭМИ-ИМПУЛЬС: '+(hit?'целей задето — '+hit:'целей нет')+(cut?' · сбито снарядов — '+cut:''));
+}
+
+/* ---------- хак-турель ---------- */
+function deployTurret(){
+  if(state!=='play'||AB.tur>0)return;
+  const s=turStats();
+  let pos=null;
+  for(const dd of[1,.75,.5,.25]){const x=P.x+Math.cos(P.a)*dd,y=P.y+Math.sin(P.a)*dd;if(canStand(x,y,.2,0,false)&&hasLOS(P.x,P.y,x,y)){pos=[x,y];break;}}
+  if(!pos){msg('Здесь нельзя установить турель');return;}
+  while(AB.turs.length>=s.max)AB.turs.shift();
+  AB.turs.push({x:pos[0],y:pos[1],life:s.life,cd:.35,fireT:0,t:0,tg:null,tgT:0});
+  AB.tur=AB.turMax=s.cd;AB.turRdy=false;
+  addFx(SPARKT,pos[0],pos[1],.3,.9,.5);sfx('turDeploy');emitNoise(P.x,P.y,5);
+  msg('ХАК-ТУРЕЛЬ развёрнута на '+f1(s.life)+' с');
+}
+function updateTurrets(dt){
+  const s=turStats();
+  for(let i=AB.turs.length-1;i>=0;i--){
+    const t=AB.turs[i];t.life-=dt;t.cd-=dt;t.t+=dt;if(t.fireT>0)t.fireT-=dt;
+    if(t.life<=0){addFx(SPARK,t.x,t.y,.3,.6,.3);AB.turs.splice(i,1);continue;}
+    t.tgT-=dt;
+    if(t.tgT<=0||!t.tg||t.tg.dead){
+      t.tgT=.18;t.tg=null;let bd=14;
+      for(const e of enemies){if(e.dead)continue;const d=Math.hypot(e.x-t.x,e.y-t.y);if(d<bd&&hasLOS(t.x,t.y,e.x,e.y)){bd=d;t.tg=e;}}
+    }
+    if(t.tg&&!t.tg.dead&&t.cd<=0){
+      const e=t.tg;t.cd=s.rate;t.fireT=.06;
+      damageEnemy(e,s.dmg*(.9+Math.random()*.2),{quiet:1,noUp:1});
+      for(let k=1;k<=3;k++){const u=k/4;addFx(SPARKT,t.x+(e.x-t.x)*u,t.y+(e.y-t.y)*u,.4,.12,.09);}
+      addFx(SPARK,e.x,e.y,.45,.25,.15);sfxAt('turFire',t.x,t.y);
+    }
+  }
+}
+function extrasSprites(){
+  for(const t of AB.turs)sprList.push({x:t.x,y:t.y,spr:TURSPR[t.fireT>0?1:0],h:.5,lift:0,fb:false,tint:t.life<3&&Math.sin(gameClock*16)>0?70:0});
+}
+
+/* ---------- коллекционные ДАННЫЕ-ЧИПЫ ---------- */
+function reachFrom(sx,sy,crackOK){
+  const seen=new Uint8Array(MW*MH),dist=new Int16Array(MW*MH),q=[sy*MW+sx];seen[q[0]]=1;
+  for(let h=0;h<q.length;h++){
+    const i=q[h],x=i%MW,y=(i/MW)|0;
+    for(let d=0;d<4;d++){
+      const nx=x+DX8[d],ny=y+DY8[d];if(nx<0||ny<0||nx>=MW||ny>=MH)continue;
+      const j=ny*MW+nx;if(seen[j])continue;if(ct[j]===1&&!(crackOK&&cracks[j]))continue;
+      seen[j]=1;dist[j]=dist[i]+1;q.push(j);
+    }
+    const tl=teleAt[i];if(tl){const j=(tl.ty|0)*MW+(tl.tx|0);if(j>=0&&j<MW*MH&&!seen[j]&&ct[j]!==1){seen[j]=1;dist[j]=dist[i]+1;q.push(j);}}
+  }
+  return{seen,dist};
+}
+function placeChips(def){
+  const sx=Math.floor(P.x),sy=Math.floor(P.y),A=reachFrom(sx,sy,false),B=reachFrom(sx,sy,true);
+  const cand=[];let cells=0;
+  for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){const i=y*MW+x;if(ct[i]===0&&A.seen[i])cells++;}
+  RUN.cells=cells;
+  for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){
+    const i=y*MW+x;if(ct[i]!==0||!B.seen[i]||def.m[y][x]!=='.')continue;
+    const f=flA[i];if(f===9||f===10||f===11)continue;
+    if(items.some(it=>Math.abs(it.x-x-.5)<1.2&&Math.abs(it.y-y-.5)<1.2))continue;
+    let sn=0;for(let d=0;d<8;d++)if(ct[(y+DY8[d])*MW+x+DX8[d]]===1)sn++;
+    const sz=!A.seen[i];
+    cand.push({x,y,sz,sc:sn*1.5+Math.min(A.dist[i]||B.dist[i],90)/12+hash(x,y,levelIdx*31+7)*3+(sz?9:0)});
+  }
+  cand.sort((a,b)=>b.sc-a.sc);
+  const pick=[],far=(c,md)=>pick.every(p=>Math.hypot(p.x-c.x,p.y-c.y)>=md)&&Math.hypot(c.x-sx,c.y-sy)>=6;
+  const sec=cand.find(c=>c.sz);if(sec)pick.push(sec);
+  for(const md of[10,6,3])for(const c of cand){if(pick.length>=3)break;if(!pick.includes(c)&&far(c,md))pick.push(c);}
+  for(const c of pick){items.push({x:c.x+.5,y:c.y+.5,type:'chip',taken:false,drop:true});stats.totalC++;}
+  if(stats.totalC)msg('Данные-чипов на уровне: '+stats.totalC+(pick.some(c=>c.sz)?' (один — за трещиной)':''));
+}
+
+/* ---------- ранги ---------- */
+const RORD={C:0,B:1,A:2,S:3},RANK_PAY={S:200,A:120,B:60,C:20};
+const fmtT=t=>{t=Math.floor(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
+const parTime=()=>70+RUN.cells*.1+stats.totalK*6;
+const grade=p=>p>=.95?'S':p>=.75?'A':p>=.5?'B':'C';
+function calcRank(){
+  const st=stats,pc=(a,b)=>b>0?Math.min(1,a/b):1,par=parTime();
+  const rows=[
+    {n:'ВРАГИ',v:st.kills+' / '+st.totalK,p:pc(st.kills,st.totalK),w:30},
+    {n:'ПРЕДМЕТЫ',v:st.items+' / '+st.totalI,p:pc(st.items,st.totalI),w:15,off:!st.totalI},
+    {n:'СЕКРЕТЫ',v:st.secrets+' / '+st.totalS,p:pc(st.secrets,st.totalS),w:15,off:!st.totalS},
+    {n:'ДАННЫЕ-ЧИПЫ',v:st.chips+' / '+st.totalC,p:pc(st.chips,st.totalC),w:15,off:!st.totalC},
+    {n:'ВРЕМЯ',v:fmtT(st.time)+' (пар '+fmtT(par)+')',p:clamp(1-(st.time-par)/(par*1.2),0,1),w:25}
+  ];
+  let sum=0,wsum=0;for(const r of rows){if(r.off)continue;sum+=r.p*r.w;wsum+=r.w;r.g=grade(r.p);}
+  const score=Math.round(sum/wsum*100);
+  return{rows,score,rank:score>=93?'S':score>=80?'A':score>=60?'B':'C'};
+}
+function statsHTML(rk,gain,bonus){
+  let h='<div class="rk"><div class="rkL r-'+rk.rank+'">'+rk.rank+'</div><div class="rkT">РАНГ<br><small>очки: '+rk.score+' / 100</small></div></div><div class="rkt">';
+  for(const r of rk.rows)h+='<div class="rkr'+(r.off?' off':'')+'"><span>'+r.n+'</span><span>'+(r.off?'—':r.v)+'</span><b class="r-'+(r.g||'C')+'">'+(r.off?'':r.g)+'</b></div>';
+  h+='</div><div class="rkg">ДЕТАЛИ <b>+'+gain+'</b> <small>(в бою '+RUN.scrap+' · бонус '+bonus+')</small></div>';
+  const best=META.ranks[levelIdx];if(best)h+='<div class="rkb">ЛУЧШИЙ РАНГ НА УРОВНЕ: <b class="r-'+best+'">'+best+'</b></div>';
+  return h;
+}
+function finishLevel(sec){
+  if(state!=='play')return;
+  sfx('win');mouseDown=false;loopsOff();
+  const info=LEVELS[levelIdx],nx=(sec&&info.secret!=null)?info.secret:info.next;nextIdx=nx;
+  const rk=calcRank(),bonus=RANK_PAY[rk.rank]+stats.secrets*15+stats.chips*25,gain=RUN.scrap+bonus;
+  if(!RUN.paid){RUN.paid=true;META.scrap+=gain;}
+  const prev=META.ranks[levelIdx];if(!prev||RORD[rk.rank]>RORD[prev]){META.ranks[levelIdx]=rk.rank;}
+  META.chips[levelIdx]=Math.max(META.chips[levelIdx]|0,stats.chips);saveMeta();
+  const html=statsHTML(rk,gain,bonus);
+  if(rk.rank==='S')setTimeout(()=>sfx('rankS'),500);
+  if(document.exitPointerLock)try{document.exitPointerLock();}catch(e){}
+  if(nx<0){state='win';$('wStats').innerHTML=html;showScr('scWin');}
+  else{
+    state='inter';markSeen(nx);buildLevelSel();
+    $('iTitle').textContent=(sec?'СЕКРЕТНЫЙ ВЫХОД! ':'УРОВЕНЬ ПРОЙДЕН: ')+LV.name;$('iStats').innerHTML=html;
+    $('iBrief').textContent=LEVELS[nx].brief;showScr('scInter');
+  }
+}
+function buildLevelSel(){
+  const box=$('lsel');if(!box)return;box.innerHTML='';
+  LEVELS.forEach((info,i)=>{
+    if(info.arena)return;
+    if(info.hidden&&!seenSet().has(i)&&location.search.indexOf('all')<0)return;
+    const b=document.createElement('button');b.className='lbtn'+(info.hidden?' sec':'');b.title=info.title||'';
+    b.textContent=info.tag;const r=META.ranks[i];if(r){const m=document.createElement('i');m.className='r-'+r;m.textContent=r;b.appendChild(m);}
+    b.onclick=()=>startGame(i);box.appendChild(b);
+  });
+}
+
+/* ---------- режим «Выживание» ---------- */
+const SV={on:false,wave:0,st:'break',t:0,queue:[],sp:0,spots:[],prune:0};
+const SV_UNLOCK={2:'wp2',3:'wp7',4:'wp8',5:'wp3',6:'wp10',7:'wp9',8:'wp13',9:'wp11',10:'wp12'};
+const SV_TYPES=[['runner',1,1,3],['gunner',2,1,3],['drone',2,2,2],['sniper',3,4,1.2],['heavy',7,5,1],['commander',5,7,.8]];   // тип, цена, с какой волны, вес
+function svInit(def){
+  SV.on=true;SV.wave=0;SV.st='break';SV.t=5;SV.queue=[];SV.sp=0;SV.spots=[];SV.prune=0;
+  for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++)if(ct[y*MW+x]===0&&def.m[y][x]==='.')SV.spots.push([x+.5,y+.5]);
+  def.obj=()=>'ВОЛНА '+SV.wave+' · убито '+stats.kills+' · продержись как можно дольше';
+  msg('ВЫЖИВАНИЕ: первая волна через 5 секунд');
+}
+function composeWave(n){
+  let b=5+n*3+((n*n*.12)|0);const q=[];
+  if(n%5===0){const k=Math.max(1,(n/5)|0);for(let i=0;i<k&&b>=7;i++){q.push('heavy');b-=7;}}
+  for(let g=0;b>0&&g<300;g++){
+    const av=SV_TYPES.filter(t=>t[2]<=n&&t[1]<=b);if(!av.length)break;
+    let tw=0;for(const t of av)tw+=t[3];let r=Math.random()*tw,pk=av[0];
+    for(const t of av){r-=t[3];if(r<=0){pk=t;break;}}
+    q.push(pk[0]);b-=pk[1];
+  }
+  for(let i=q.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[q[i],q[j]]=[q[j],q[i]];}
+  return q;
+}
+function svSpot(far){
+  let best=null,bd=-1;
+  for(let t=0;t<16;t++){
+    const s=SV.spots[(Math.random()*SV.spots.length)|0],d=Math.hypot(s[0]-P.x,s[1]-P.y);
+    if(far&&enemies.some(e=>!e.dead&&Math.hypot(e.x-s[0],e.y-s[1])<.9))continue;
+    const sc=far?(d>=10?100+(hasLOS(s[0],s[1],P.x,P.y)?0:20)+Math.random()*5:d):(d>=3&&d<=9?100:d);
+    if(sc>bd){bd=sc;best=s;}
+    if(sc>=100)break;
+  }
+  return best||SV.spots[0];
+}
+function svSpawn(type){
+  const s=svSpot(true),e=mkEnemy(type,s[0],s[1]);
+  const f=findFree(e.x,e.y,e.r,e.d.fly);e.x=f[0];e.y=f[1];e.hx=e.x;e.hy=e.y;
+  const sc=1+Math.max(0,SV.wave-8)*.05;e.hp=e.mhp=e.d.hp*sc;
+  enemies.push(e);stats.totalK++;addFx(SPARKT,e.x,e.y,.5,1.2,.5);spot(e);e.react=.5+Math.random()*.7;
+}
+function svDrop(type){const s=svSpot(false);dropItem(s[0],s[1],type);}
+function svRecord(){
+  const cleared=SV.st==='break'?SV.wave:SV.wave-1;
+  if(cleared>META.surv.wave)META.surv.wave=cleared;
+  META.surv.kills=Math.max(META.surv.kills|0,stats.kills);saveMeta();return cleared;
+}
+function svEndWave(){
+  const n=SV.wave,bonus=8+n*4;RUN.scrap+=bonus;RUN.gainT=gameClock;
+  msg('ВОЛНА '+n+' ЗАЧИЩЕНА · +'+bonus+' деталей');sfx('power');
+  SV.st='break';SV.t=n<3?7:6;
+  svDrop('med');if(n%2===0||P.hp<50)svDrop('med');if(n%2===0)svDrop('armor');
+  svDrop('ammo0');if(P.weapons[1]||P.weapons[7])svDrop('ammo1');if(P.weapons[2]||P.weapons[10]||P.weapons[11]||P.weapons[13])svDrop('ammo2');
+  if(P.weapons[3]||P.weapons[9])svDrop('ammo3');if(P.weapons[12])svDrop('ammo4');
+  const u=SV_UNLOCK[n];if(u){svDrop(u);msg('Сброс снабжения: новое оружие!');}
+  if(n%5===0)svDrop(['quad','mega','god','haste'][(n/5-1)%4|0]);
+  svRecord();
+}
+function svUpdate(dt){
+  SV.prune-=dt;if(SV.prune<=0){SV.prune=2;enemies=enemies.filter(e=>!(e.dead&&e.deathT>8));}
+  if(SV.st==='break'){
+    SV.t-=dt;
+    if(SV.t<=0){SV.wave++;SV.queue=composeWave(SV.wave);SV.st='fight';SV.sp=0;msg('ВОЛНА '+SV.wave+' · врагов: '+SV.queue.length);sfx('tele');}
+    return;
+  }
+  let alive=0;for(const e of enemies)if(!e.dead)alive++;
+  SV.sp-=dt;
+  if(SV.queue.length&&SV.sp<=0&&alive<Math.min(18,8+SV.wave)){svSpawn(SV.queue.pop());SV.sp=Math.max(.25,.7-SV.wave*.03);alive++;}
+  if(!SV.queue.length&&alive===0)svEndWave();
+}
+
+/* ---------- экран «погиб»: в режиме выживания — итог забега ---------- */
+function extrasOnDead(){
+  const gain=bankRun(SV.on?1:.3);
+  const t=$('dTitle'),sb=$('dSub'),st=$('dStory'),inf=$('dInfo');
+  if(SV.on){
+    const cleared=svRecord();
+    t.textContent='ВЫЖИВАНИЕ ЗАВЕРШЕНО';sb.textContent='Волн зачищено: '+cleared+' · рекорд: '+META.surv.wave;
+    st.textContent='Корпус разрушен на волне '+SV.wave+'.';
+    inf.innerHTML='Убито роботов: '+stats.kills+'<br>Время: '+fmtT(stats.time)+'<br>ДЕТАЛИ: <b class="r-A">+'+gain+'</b>';
+    $('btnRetry').textContent='ЕЩЁ РАЗ';
+  }else{
+    t.textContent='СБОЙ СИСТЕМЫ';sb.textContent='Разведчик уничтожен';
+    st.textContent='Корпус разрушен, но копия сознания сохранена на последней контрольной точке.';
+    inf.innerHTML=gain?'Часть деталей спасена: <b class="r-A">+'+gain+'</b>':'';
+    $('btnRetry').textContent='ПОВТОРИТЬ УРОВЕНЬ';
+  }
+}
+
+/* ---------- загрузка уровня: сброс способностей, чипы, режим ---------- */
+function extrasOnLoad(def){
+  stats.chips=0;stats.totalC=0;RUN.scrap=0;RUN.paid=false;RUN.cells=0;
+  AB.emp=0;AB.tur=0;AB.turs.length=0;AB.empRdy=true;AB.turRdy=true;
+  const arena=!!(LEVELS[levelIdx]&&LEVELS[levelIdx].arena);
+  if(arena)svInit(def);else{SV.on=false;placeChips(def);}
+}
+function extrasUpdate(dt){
+  if(AB.emp>0){AB.emp=Math.max(0,AB.emp-dt);if(AB.emp===0&&!AB.empRdy){AB.empRdy=true;sfx('rdy');}}
+  if(AB.tur>0){AB.tur=Math.max(0,AB.tur-dt);if(AB.tur===0&&!AB.turRdy){AB.turRdy=true;sfx('rdy');}}
+  updateTurrets(dt);
+  if(SV.on)svUpdate(dt);
+}
+
+/* ---------- HUD расширений ---------- */
+const xel={e:$('abE'),t:$('abT'),rowE:$('abRowE'),rowT:$('abRowT'),s:$('abS'),b:$('abB'),wave:$('wave'),wn:$('wvN'),ws:$('wvS')};
+function extrasHUD(){
+  const play=state==='play'||state==='pause'||state==='dying';
+  const ef=AB.emp>0?1-AB.emp/AB.empMax:1,tf=AB.tur>0?1-AB.tur/AB.turMax:1;
+  xel.e.style.transform='scaleX('+ef.toFixed(3)+')';xel.t.style.transform='scaleX('+tf.toFixed(3)+')';
+  setC('xrE',xel.rowE,'abrow'+(AB.emp>0?' cd':' rdy'));setC('xrT',xel.rowT,'abrow'+(AB.tur>0?' cd':' rdy'));
+  setT('xS',xel.s,RUN.scrap);setT('xB',xel.b,'склад '+META.scrap);
+  xel.s.classList.toggle('pop',gameClock-RUN.gainT<.35);
+  const sv=SV.on&&play;
+  if(sv!==!!hc.xsv){hc.xsv=sv;xel.wave.style.display=sv?'block':'none';}
+  if(sv){
+    setT('xwn',xel.wn,SV.st==='break'?'ВОЛНА '+(SV.wave+1)+' ЧЕРЕЗ '+Math.max(0,Math.ceil(SV.t)):'ВОЛНА '+SV.wave);
+    let al=0;for(const e of enemies)if(!e.dead)al++;
+    setT('xws',xel.ws,SV.st==='break'?'убито: '+stats.kills+' · рекорд: волна '+META.surv.wave:'осталось врагов: '+(al+SV.queue.length)+' · убито: '+stats.kills);
+  }
+}
+
+/* ---------- мастерская ---------- */
+let shopSel='w0',shopBack='scMenu';
+function pips(l){let h='';for(let i=0;i<U_MAX;i++)h+='<i'+(i<l?' class="on"':'')+'></i>';return '<span class="pips">'+h+'</span>';}
+function upCard(key,idx,name,hint,fxCur,fxNext,lv){
+  const max=lv>=U_MAX,cost=U_COST[lv];
+  return '<div class="ucard"><div class="uh"><b>'+name+'</b>'+pips(lv)+'</div><div class="uhint">'+hint+'</div>'+
+    '<div class="ufx">'+fxCur+(max?'':' <em>→ '+fxNext+'</em>')+'</div>'+
+    (max?'<button class="btn sm ubuy" disabled>МАКСИМУМ</button>':
+      '<button class="btn sm ubuy" data-buy="'+key+'" data-i="'+idx+'"'+(META.scrap<cost?' disabled':'')+'>УЛУЧШИТЬ · '+cost+'</button>')+'</div>';
+}
+function renderShop(){
+  $('shScrap').textContent=META.scrap;
+  let l='<div class="shh">ОРУЖИЕ</div>';
+  for(const k of FIRE){const u=wLv(k),tot=u[0]+u[1]+u[2];
+    l+='<button class="shi'+(shopSel==='w'+k?' sel':'')+'" data-sel="w'+k+'"><span>'+shortName(k)+'</span><small>'+(tot?tot+' / '+U_MAX*3:'')+'</small></button>';}
+  l+='<div class="shh">ИСКРА</div>';
+  for(const a of['emp','tur'])l+='<button class="shi'+(shopSel===a?' sel':'')+'" data-sel="'+a+'"><span>['+ABIL[a].key+'] '+ABIL[a].name+'</span><small>'+((META.up[a]|0)||'')+'</small></button>';
+  $('shList').innerHTML=l;
+  let d='';
+  if(shopSel[0]==='w'){
+    const k=+shopSel.slice(1),u=wLv(k),tr=wTracks(k);
+    d='<div class="shn">'+WEAPONS[k].name+'</div><div class="shs">'+(P.weapons[k]?'в арсенале':'оружие ещё не найдено в этом прохождении — улучшения сохраняются')+'</div>';
+    tr.forEach((t,i)=>{d+=upCard('w'+k,i,t.name,t.hint,t.fx(u[i]),t.fx(u[i]+1),u[i]);});
+  }else{
+    const a=shopSel,l0=META.up[a]|0,A=ABIL[a],cur=A.lines(l0),nxt=A.lines(l0+1),max=l0>=U_MAX,cost=U_COST[l0];
+    d='<div class="shn">'+A.name+' <kbd>'+A.key+'</kbd></div><div class="shs">'+(a==='emp'?'Оглушает роботов вокруг, добивает дронов и сбивает вражеские снаряды':'Разворачивает автоматическую турель: бьёт ближайшего врага в поле зрения')+'</div>';
+    d+='<div class="ucard wide"><div class="uh"><b>УРОВЕНЬ</b>'+pips(l0)+'</div><div class="ustat">'+cur.map((c,i)=>'<div><span>'+c+'</span>'+(max?'':'<em>→ '+nxt[i]+'</em>')+'</div>').join('')+'</div>'+
+      (max?'<button class="btn sm ubuy" disabled>МАКСИМУМ</button>':'<button class="btn sm ubuy" data-buy="'+a+'" data-i="0"'+(META.scrap<cost?' disabled':'')+'>УЛУЧШИТЬ · '+cost+'</button>')+'</div>';
+  }
+  $('shDet').innerHTML=d;
+}
+function buyUpgrade(key,i){
+  if(key[0]==='w'){
+    const u=META.up[key]||(META.up[key]=[0,0,0]);if(u[i]>=U_MAX)return;
+    const c=U_COST[u[i]];if(META.scrap<c)return;META.scrap-=c;u[i]++;
+  }else{const l=META.up[key]|0;if(l>=U_MAX)return;const c=U_COST[l];if(META.scrap<c)return;META.scrap-=c;META.up[key]=l+1;}
+  saveMeta();applyUpgrades();fillClips();sfx('power');renderShop();refreshMenu();
+}
+function openShop(from){shopBack=from;renderShop();showScr('scShop');}
+$('scShop').addEventListener('click',e=>{
+  const s=e.target.closest('[data-sel]');if(s){shopSel=s.dataset.sel;sfx('key');renderShop();return;}
+  const b=e.target.closest('[data-buy]');if(b&&!b.disabled)buyUpgrade(b.dataset.buy,+b.dataset.i||0);
+});
+$('btnShopBack').onclick=()=>{showScr(shopBack);};
+$('btnShop').onclick=()=>{audioInit();openShop('scMenu');};
+$('btnShopI').onclick=()=>openShop('scInter');
+$('btnShopD').onclick=()=>openShop('scDead');
+$('btnShopW').onclick=()=>openShop('scWin');
+
+/* ---------- навигация: выживание, выход в меню ---------- */
+function refreshMenu(){
+  const m=$('mBank');if(m)m.innerHTML='ДЕТАЛИ: <b>'+META.scrap+'</b> · РЕКОРД ВЫЖИВАНИЯ: <b>'+(META.surv.wave?'волна '+META.surv.wave:'—')+'</b>';
+}
+function startSurvival(){audioInit();resetPlayer();loadLevel(ARENA_IDX);showScr(null);state='play';requestLock();}
+function goMenu(){
+  if(state==='play'||state==='pause'||state==='dying'||state==='dead'){if(SV.on)svRecord();bankRun(SV.on?1:.3);}
+  loopsOff();exitLock();mouseDown=false;resetPlayer();loadLevel(0);state='menu';refreshMenu();buildLevelSel();showScr('scMenu');
+}
+$('btnSurv').onclick=startSurvival;
+$('btnMenuP').onclick=goMenu;$('btnMenuD').onclick=goMenu;$('btnMenuW').onclick=goMenu;
+applyUpgrades();refreshMenu();
+
 /* ---------- главный цикл ---------- */
 resetPlayer();buildLevelSel();loadLevel(0);state='menu';
 let lastT=performance.now(),miniT=0,faceTm=0;
@@ -4554,7 +4966,7 @@ function frame(now){
   el.hud.classList.toggle('on',showHud);
   stage.classList.toggle('play',state==='play');
   if(showHud){
-    updateHUD();
+    updateHUD();extrasHUD();
     faceTm-=dt;if(faceTm<=0){faceTm=.1;drawFace();}
     miniT-=dt;if(miniT<=0){miniT=.15;drawMini();}
   }
