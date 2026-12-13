@@ -4350,6 +4350,7 @@ function navUpdate(dt){
 
 /* ---------- HUD ---------- */
 const el={rs:$('vRs'),amw:$('vAmW'),rb:$('rbar'),rbf:$('rbF'),xh:$('xh'),hm:$('hm'),hp:$('vHp'),ar:$('vAr'),am:$('vAm'),wn:$('wName'),dash:$('dashF'),kY:$('kY'),kT:$('kT'),kR:$('kR'),nav:$('nav'),navA:$('navA'),navK:$('navK'),navD:$('navD'),navS:$('navS'),hpF:$('hpF'),arF:$('arF'),wtag:$('wtag'),vit:$('vit'),dashB:$('dashB'),dashW:$('dashw'),fl:$('fl'),fl2:$('fl2'),boss:$('boss'),bossF:$('bossF'),bossSt:$('bossSt'),slots:Array.from({length:NW},(_,i)=>$('s'+i)),lock:$('lock'),hud:$('hud'),wnm:$('wnm'),sh:$('sawhud'),shT:$('shT'),shC:$('shC'),shB:$('shB'),ars:$('ars')};
+el.sbar=el.slots.map(sl=>sl.querySelector('.am b'));
 const hc={};el.pu=$('pu');el.pv=$('pv');
 function setT(k,e,v){if(hc[k]!==v){hc[k]=v;e.textContent=v;}}
 function setC(k,e,v){if(hc[k]!==v){hc[k]=v;e.className=v;}}
@@ -4363,8 +4364,18 @@ function updateHUD(){
   if(state==='play'){el.xh.style.transform='scale('+(1+P.xh*.9).toFixed(2)+')';}
   if(P.hitT>0&&state==='play'){el.hm.style.opacity=clamp(P.hitT/.1,0,1).toFixed(2);el.hm.className=P.hitK?'k':'';}else el.hm.style.opacity=0;
   for(let i=0;i<NW;i++){
-    setT('st'+i,el.slots[i],SLOTKEY[i]+(isGun(i)?'+':'')+(P.weapons[i]?' '+(isMel(i)?SLOTTAG[i]:isSaw(i)?(P.saw.run>0?Math.ceil(P.saw.run)+'с':SLOTTAG[i]):Math.floor(P.ammo[WEAPONS[i].ammo])):' —'));
-    setC('sc'+i,el.slots[i],'slot'+(P.weapons[i]?' own':'')+(isGun(i)?' alt':'')+(P.cur===i?' act':''));
+    // слот арсенала: иконка + вертикальная шкала боезапаса; цвет шкалы плавно идёт зелёный → жёлтый → оранжевый → красный
+    const own=!!P.weapons[i],inf=isMel(i);
+    let fr=0;
+    if(own){
+      if(inf)fr=1;
+      else if(isSaw(i))fr=P.saw.run>0?clamp(P.saw.run/SAW_TIME,0,1):0;
+      else{const a=WEAPONS[i].ammo;fr=clamp(P.ammo[a]/AMMO_MAX[a],0,1);}
+    }
+    const dry=own&&!inf&&!isSaw(i)&&outOfAmmo(i),low=own&&!inf&&!dry&&fr>0&&fr<=.15;
+    setC('sc'+i,el.slots[i],'slot'+(own?' own':'')+(isGun(i)?' alt':'')+(P.cur===i?' act':'')+(inf?' inf':'')+(dry?' mt':'')+(low?' lo':''));
+    const pct=Math.round(fr*100),hue=Math.round(clamp(fr/.6,0,1)*125),sk=pct+'|'+hue;
+    if(hc['sb'+i]!==sk){hc['sb'+i]=sk;el.sbar[i].style.height=pct+'%';el.slots[i].style.setProperty('--h',hue);}
   }
   // название оружия при смене / подборе
   {const a=clamp(P.nameT/.6,0,1);setT('wnm',el.wnm,WEAPONS[P.cur].name);el.wnm.style.opacity=(state==='play'?a:0).toFixed(2);}

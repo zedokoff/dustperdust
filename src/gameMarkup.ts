@@ -1,3 +1,5 @@
+import { slotHTML } from "./weaponIcons";
+
 export const MARKUP = String.raw`<div id="wrap">
 <div id="stage">
   <canvas id="view"></canvas>
@@ -36,14 +38,14 @@ export const MARKUP = String.raw`<div id="wrap">
       <span class="cap">АРСЕНАЛ</span>
       <div class="keys"><i class="key y" id="kY"></i><i class="key t" id="kT"></i><i class="key r" id="kR"></i></div>
       <div class="slots">
-        <div class="slot" id="s4"></div><div class="slot" id="s5"></div>
-        <div class="slot" id="s0"></div><div class="slot" id="s6"></div>
-        <div class="slot" id="s1"></div><div class="slot" id="s7"></div>
-        <div class="slot" id="s2"></div><div class="slot" id="s8"></div>
-        <div class="slot" id="s3"></div><div class="slot" id="s9"></div>
-        <div class="slot" id="s10"></div><div class="slot" id="s11"></div>
-        <div class="slot" id="s12"></div><div class="slot" id="s13"></div>
-        <div class="slot" id="s14"></div><i></i>
+        ${slotHTML(4)}${slotHTML(5)}
+        ${slotHTML(0)}${slotHTML(6)}
+        ${slotHTML(1)}${slotHTML(7)}
+        ${slotHTML(2)}${slotHTML(8)}
+        ${slotHTML(3)}${slotHTML(9)}
+        ${slotHTML(10)}${slotHTML(11)}
+        ${slotHTML(12)}${slotHTML(13)}
+        ${slotHTML(14)}<i></i>
       </div>
     </div></div>
 
