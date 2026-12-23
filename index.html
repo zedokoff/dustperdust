@@ -1025,7 +1025,7 @@ function mkEnemy(type, x, y, id) {
   return { id, type, d, x, y, hp: d.hp, mhp: d.hp, cd: .5 + Math.random() * .7, atkT: 0, stun: 0, dead: false, alert: false, phase: Math.random() * 6, kx: 0, ky: 0 };
 }
 
-/* ==================== ФИЗИКА И СТОЛКНОВЕНИЯ ==================== */
+/* ==================== ФИЗИКА И СТОЛКНОВЕНИЕ ==================== */
 function cellAt(x, y) {
   const cx = x | 0, cy = y | 0;
   if (cx < 0 || cy < 0 || cx >= MW || cy >= MH) return '#';
@@ -2271,7 +2271,7 @@ const Net = {
   },
 
   /* --- 1. PeerJS (Онлайн по коду) --- */
-  hostPeer() {
+  hostPeer(attempt = 0) {
     if (typeof Peer === 'undefined') { this.setStatus('PeerJS не загружен (нет интернета). Используйте Прямой WebRTC или 2 вкладки.', '#ff4a3a'); return; }
     this.cleanup();
     this.transport = 'peer';
@@ -2290,13 +2290,24 @@ const Net = {
       this.conn = conn;
       this.setupPeerConn(conn, 'host');
     });
+    // Сигнальный сервер PeerJS бывает нестабилен: пробуем переподключиться,
+    // ID комнаты при этом сохраняется и код остаётся действительным.
+    this.peer.on('disconnected', () => {
+      if (this.connected || !this.peer || this.peer.destroyed) return; // дата-канал уже открыт, сигнальный сервер не нужен
+      this.setStatus('Связь с сервером PeerJS потеряна, переподключение...', '#ffd23a');
+      try { this.peer.reconnect(); } catch (e) {}
+    });
     this.peer.on('error', err => {
-      if (err.type === 'unavailable-id') return this.hostPeer();
-      this.setStatus('Ошибка сети: ' + (err.message || err.type), '#ff4a3a');
+      if (err.type === 'unavailable-id' && attempt < 5) return this.hostPeer(attempt + 1);
+      if ((err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error' || err.type === 'socket-closed') && attempt < 3) {
+        this.setStatus('Сервер PeerJS не отвечает, повторная попытка ' + (attempt + 2) + '/4...', '#ffd23a');
+        return setTimeout(() => this.hostPeer(attempt + 1), 1200 + attempt * 800);
+      }
+      this.setStatus('Ошибка сети: ' + (err.message || err.type) + '. Сервер PeerJS недоступен из вашей сети — используйте вкладку «Прямой WebRTC (без сервера)».', '#ff4a3a');
     });
   },
 
-  joinPeer(rawCode) {
+  joinPeer(rawCode, attempt = 0) {
     if (typeof Peer === 'undefined') { this.setStatus('PeerJS не загружен.', '#ff4a3a'); return; }
     const code = rawCode.replace(/\D/g, '') || rawCode.trim();
     if (!code) { this.setStatus('Введите код комнаты!', '#ff4a3a'); return; }
@@ -2313,7 +2324,18 @@ const Net = {
         if (!this.connected && this.peer) this.setStatus('Не удалось подключиться к ' + code + '. Проверьте код или используйте Прямой WebRTC.', '#ff4a3a');
       }, 10000);
     });
-    this.peer.on('error', err => this.setStatus('Ошибка подключения: ' + (err.message || err.type), '#ff4a3a'));
+    this.peer.on('disconnected', () => {
+      if (this.connected || !this.peer || this.peer.destroyed) return;
+      this.setStatus('Связь с сервером PeerJS потеряна, переподключение...', '#ffd23a');
+      try { this.peer.reconnect(); } catch (e) {}
+    });
+    this.peer.on('error', err => {
+      if ((err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error' || err.type === 'socket-closed') && attempt < 3) {
+        this.setStatus('Сервер PeerJS не отвечает, повторная попытка ' + (attempt + 2) + '/4...', '#ffd23a');
+        return setTimeout(() => this.joinPeer(rawCode, attempt + 1), 1200 + attempt * 800);
+      }
+      this.setStatus('Ошибка подключения: ' + (err.message || err.type) + (err.type === 'peer-unavailable' ? ' — проверьте код комнаты.' : ' — сервер PeerJS недоступен из вашей сети, используйте вкладку «Прямой WebRTC (без сервера)».'), '#ff4a3a');
+    });
   },
 
   setupPeerConn(conn, role) {
